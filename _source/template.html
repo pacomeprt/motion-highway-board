@@ -152,6 +152,9 @@ button{cursor:pointer;background:none;border:0}
 .media img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .media iframe{position:relative;width:100%;height:100%;border:0;background:transparent;z-index:1}
 .media iframe.ig{max-width:540px}
+.media iframe.tw{max-width:550px}
+.media.emb{background:var(--cream-2);align-items:flex-start}
+.media.emb iframe{margin-top:24px;height:calc(100% - 24px)}
 .media > video{max-width:100%;max-height:100%;position:relative;z-index:1}
 .media .note{position:absolute;left:12px;bottom:12px;z-index:2;color:rgba(255,255,255,.6)}
 .media .switch{position:absolute;right:12px;top:12px;z-index:3;display:flex;padding:2px;background:var(--cream);border-radius:6px}
@@ -206,6 +209,49 @@ button.tc:hover,.tc.on{background:var(--r2);color:#fff}
 .nav-arrow{position:fixed;top:50%;transform:translateY(-50%);width:40px;height:56px;border-radius:var(--rad);background:var(--cream);display:grid;place-items:center;font-size:16px;z-index:21}
 .nav-arrow:hover{background:var(--r2);color:#fff}
 .nav-arrow.l{left:12px}.nav-arrow.r{right:12px}
+
+/* ---------- Background tool ---------- */
+.media.tool{background:var(--cream-2)}
+.media.tool canvas{display:block;max-width:100%;max-height:100%;cursor:crosshair;touch-action:none;box-shadow:0 0 0 1px var(--line-2)}
+.tool{margin:0 0 18px}
+.tool-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tool-bar.end{margin:14px 0 0}
+.tool-bar .btn{height:28px;padding:0 10px;font-size:12px}
+.tool-bar .btn.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.tool-bar .btn.rec.on{background:var(--r1);border-color:var(--r1);color:#fff}
+.grp{border-top:1px solid var(--line)}
+.grp:last-of-type{border-bottom:1px solid var(--line)}
+.grp summary{list-style:none;display:flex;align-items:center;gap:8px;height:34px;cursor:pointer;color:var(--ink);user-select:none}
+.grp summary::-webkit-details-marker{display:none}
+.grp summary .mono{flex:1}
+.grp summary .ic{color:var(--mute)}
+.grp summary:hover .ic{color:var(--ink)}
+.grp summary .cd{display:none}
+.grp[open] summary .cd{display:block}
+.grp[open] summary .cr{display:none}
+.grp-b{padding:2px 0 14px;display:flex;flex-direction:column;gap:12px}
+.prm label{display:flex;justify-content:space-between;gap:8px;color:var(--mute);margin-bottom:5px}
+.prm label b{font-weight:400;color:var(--ink)}
+.prm select{width:100%;height:30px;border:1px solid var(--line-2);border-radius:var(--rad);background:var(--cream);padding:0 8px;font-size:13px;outline:none}
+.prm select:focus{border-color:var(--ink)}
+input.rg{-webkit-appearance:none;appearance:none;display:block;width:100%;height:14px;background:transparent;cursor:pointer;outline:none}
+input.rg::-webkit-slider-runnable-track{height:2px;background:var(--line-2)}
+input.rg::-moz-range-track{height:2px;background:var(--line-2)}
+input.rg::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;margin-top:-4px;border-radius:0;background:var(--ink);border:0}
+input.rg::-moz-range-thumb{width:10px;height:10px;border-radius:0;background:var(--ink);border:0}
+input.rg:hover::-webkit-slider-thumb,input.rg:focus-visible::-webkit-slider-thumb{background:var(--r2)}
+input.rg:hover::-moz-range-thumb,input.rg:focus-visible::-moz-range-thumb{background:var(--r2)}
+.chk{display:flex;align-items:center;gap:8px;color:var(--ink-2);cursor:pointer;text-transform:none;letter-spacing:0;font-family:var(--sans);font-size:13px}
+.chk input{-webkit-appearance:none;appearance:none;flex:none;width:12px;height:12px;border:1px solid var(--line-2);border-radius:2px;background:var(--cream);cursor:pointer}
+.chk input:checked{background:var(--ink);border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--cream)}
+
+/* GitHub sync box */
+.gh-help{font-size:13px;color:var(--ink-2);margin-bottom:12px}
+.gh-steps{font-size:13px;color:var(--ink-2);margin:0 0 16px 18px;display:flex;flex-direction:column;gap:6px}
+.gh-steps a{color:inherit}
+.gh-steps b{font-weight:500;color:var(--ink)}
+#ghMsg{min-height:14px;color:var(--r2)}
+.form .acts .btn.danger{margin-right:auto;color:var(--r1)}
 
 /* ---------- Editor ---------- */
 .form{background:var(--cream);width:min(600px,100%);max-height:100%;overflow:auto;padding:28px;position:relative;animation:up .28s cubic-bezier(.2,.7,.2,1);border:1px solid var(--line)}
@@ -272,6 +318,7 @@ button.tc:hover,.tc.on{background:var(--r2);color:#fff}
   <div class="side-foot">
     <div class="sync mono" id="sync"><i></i><span id="syncT">Not connected</span></div>
     <button class="btn solid" id="addBtn"><svg class="ic" width="10" height="10" viewBox="0 0 20 20" aria-hidden="true"><use href="#i-plus"/></svg>Add</button>
+    <button class="btn small" id="ghBtn" title="Everything you add is saved straight to GitHub, shared with your teammate">Sync with GitHub</button>
     <button class="btn small" id="connectBtn" title="Pick the WEBSITE folder: every change is then saved straight into index.html and media/">Connect project folder</button>
     <div class="foot-row">
       <button class="btn small" id="expJson">Export JSON</button>
@@ -360,6 +407,23 @@ button.tc:hover,.tc.on{background:var(--r2);color:#fff}
   </form>
 </div>
 
+<div class="overlay" id="ghbox">
+  <form class="form" id="ghform" autocomplete="off">
+    <button type="button" class="x" data-close aria-label="Close"><svg class="ic" width="11" height="11" viewBox="0 0 22 22" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <h3>Sync with GitHub</h3>
+    <p class="gh-help">Connect once and everything you add (references, WIP, comments, media) is saved straight into the repository, with nothing to export or update. Your teammate connects the same way and you both see each other’s additions.</p>
+    <ol class="gh-steps">
+      <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
+      <li>Repository access: <b>Only select repositories</b>, then pick this board’s repository.</li>
+      <li>Permissions → Repository permissions → <b>Contents: Read and write</b>.</li>
+      <li>Generate the token, copy it and paste it below. It stays in this browser only.</li>
+    </ol>
+    <div class="field"><label class="mono" for="ghTok">Token</label><input id="ghTok" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false"></div>
+    <p class="hint mono" id="ghMsg"></p>
+    <div class="acts"><button type="button" class="btn danger" id="ghOff">Disconnect</button><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn solid">Connect</button></div>
+  </form>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <!-- Board data. Rewritten by "Connect project folder" / "Download index.html". On GitHub Pages a board.json next to this file takes over. -->
@@ -382,7 +446,7 @@ function defaultSections(){
     refs:{label:'References', cats:[
       {id:'logo',label:'Logo animation',subs:[]},
       {id:'typo',label:'Typo animation',subs:[]},
-      {id:'motion',label:'Motion references',subs:[{id:'creative',label:'Creative motion'},{id:'brand',label:'Brand motion'},{id:'socials',label:'Socials'}]},
+      {id:'motion',label:'Motion references',subs:[{id:'creative',label:'Creative / Experimental'},{id:'brand',label:'Brand motion'},{id:'socials',label:'Socials'}]},
       {id:'sonic',label:'Sonic branding',subs:[]},
       {id:'uiux',label:'UI / UX',subs:[]},
     ]},
@@ -422,7 +486,9 @@ const catOf = (sid,cid) => S(sid)?.cats.find(c=>c.id===cid);
 const subOf = (sid,cid,sbid) => catOf(sid,cid)?.subs.find(s=>s.id===sbid);
 const catLabel = i => catOf(i.section,i.cat)?.label || 'Unsorted';
 const pathLabel = i => { const s = subOf(i.section,i.cat,i.sub); return catLabel(i) + (s ? ' / '+s.label : ''); };
-const nextId = () => db.items.reduce((m,r)=>Math.max(m,r.id||0),0)+1;
+/* Ids are timestamps, so two people adding things at the same moment can never collide */
+let lastId = 0;
+const nextId = () => (lastId = Math.max(Date.now(), lastId + 1));
 /* Media kinds: video (default), image, html = interactive page shown in an iframe */
 const MKL = {image:'Image', html:'Interactive', video:'Video'};
 const mkind = i => i.mediaType==='image' ? 'image' : i.mediaType==='html' ? 'html' : 'video';
@@ -451,7 +517,6 @@ function parse(url){
   try{ return {platform:new URL(u).hostname.replace(/^www\./,''), embed:null}; }catch(e){ return {platform:'Link', embed:null}; }
 }
 const platformOf = i => i.platform || parse(i.url).platform || (i.media ? MKL[mkind(i)] : '—');
-const tagOf = i => i.section==='wip' ? (i.media ? MKL[mkind(i)] : (platformOf(i)||'Link')) : platformOf(i);
 
 /* ---------- Filtering ---------- */
 function filtered(){
@@ -524,10 +589,10 @@ function renderGrid(){
   }
   $('#grid').innerHTML = list.map(i=>{
     const p = parse(i.url), nc = (i.comments||[]).length;
-    const playable = p.embed || !!i.media;
+    const playable = p.embed || !!i.media || !!i.tool;
     const sub = [nc?`<span class="ccount">${nc} comment${nc>1?'s':''}</span>`:'', i.author?esc(i.author):'', (i.section==='refs'&&!i.url)?'<span class="miss">link missing</span>':''].filter(Boolean).join(' · ');
     return `<div class="card" tabindex="0" data-id="${i.id}">
-      <div class="card-h"><span class="k mono">${esc(pathLabel(i))}</span><span class="tag">${esc(tagOf(i))}</span></div>
+      <div class="card-h"><span class="k mono">${esc(catLabel(i))}</span></div>
       <div class="thumb">${thumbHTML(i)}${playable?`<span class="play">${ic('play')}</span>`:''}</div>
       <div class="meta"><span class="t">${esc(i.title||'Untitled')}</span><div class="sub-l mono">${sub}</div></div>
     </div>`;
@@ -582,13 +647,618 @@ function addSub(sid,cid){
   c.subs.push(s); changed(); go(sid,cid,s.id);
 }
 
+/* ---------- Background tool (runs inside the board; same engine as the original standalone page) ---------- */
+const BG = (function(){
+  // ===== constants =====
+  const W = 1920, H = 1080;
+  const B = 144;           // background grid cell
+  const P = B / 2;         // pattern cell (underlayer)
+  const Q = P / 2;         // half pattern cell (inner rings)
+  const TILE = 6 * P;      // one motif = 6 pattern cells
+  const sstep = t => { t=Math.max(0,Math.min(1,t)); return t*t*(3-2*t); };
+  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+  const mod = (a,n) => ((a % n) + n) % n;
+  // 0 = hard step, 1 = continuous glide
+  function stepEase(frac, fl){
+    if(fl <= 0) return 0;
+    const u = clamp((frac - (1 - fl)) / fl, 0, 1);
+    return u + (sstep(u) - u) * (1 - fl);
+  }
+
+  // ===== palettes (Motion Highway flame accents on warm greys) =====
+  const ACC  = { a1:'#FFAF00', a2:'#EF8A3E', a3:'#E2522E' };
+  const INK  = '#111110';
+  const PALS = {
+    brand:{ L:'#EAE8E1', M:'#DADAD2', D:'#ABABA2', B:'#ABABA2', K:'#C4C4BE', G:ACC.a2, Y:ACC.a1, N:INK, ...ACC },
+    grey: { L:'#EAE8E1', M:'#DADAD2', D:'#ABABA2', B:'#928E86', G:'#ABABA2', K:'#C4C4BE', Y:'#F4F2EC', N:'#928E86', a1:'#DADAD2', a2:'#C4C4BE', a3:'#ABABA2' },
+    orig: { L:'#EAE8E1', M:'#DADAD2', D:'#ABABA2', B:'#928E86', G:'#33906B', K:'#C4C4BE', Y:'#FDC73B', N:'#928E86', a1:'#FDB23C', a2:'#FC8A32', a3:'#F9572B' }
+  };
+  const ACCENTS = ['a1','a2','a3'];
+  const TINT_LEVEL = { L:1, M:1, K:1, D:1, B:1, G:1, Y:1 };
+  const tintFor = (c, hue) => TINT_LEVEL[c] ? hue : c;
+
+  // motif rings (clockwise from top-left)
+  const RINGS = [
+    { n:6, s:P, cols:'LMMDML' + 'MMDM' + 'MMMLMD' + 'MLMM' },
+    { n:4, s:P, cols:'BBBD'   + 'BL'   + 'BBBD'   + 'BL'   },
+    { n:4, s:Q, cols:'GGGD'   + 'GG'   + 'GGGK'   + 'GG'   },
+    { n:2, s:Q, cols:'YYDY' }
+  ];
+  function ringSlots(n, s){
+    const r = [];
+    for(let i=0;i<n;i++) r.push([i,0]);
+    for(let j=1;j<n;j++) r.push([n-1,j]);
+    for(let i=1;i<n;i++) r.push([n-1-i,n-1]);
+    for(let j=1;j<n-1;j++) r.push([0,n-1-j]);
+    return r.map(([c,rw]) => ({ x:(c-(n-1)/2)*s, y:(rw-(n-1)/2)*s }));
+  }
+  RINGS.forEach(r => { r.slots = ringSlots(r.n, r.s); r.phase = 0; });
+
+  // motif frozen as 12×12 half-cells (snake mode)
+  const TSUB = Array.from({length:12}, () => Array(12).fill('L'));
+  RINGS.forEach(r => r.slots.forEach((sl, i) => {
+    const x0 = Math.round((sl.x - r.s/2 + 3*P) / Q), y0 = Math.round((sl.y - r.s/2 + 3*P) / Q), w = r.s / Q;
+    for(let dy=0; dy<w; dy++) for(let dx=0; dx<w; dx++) TSUB[y0+dy][x0+dx] = r.cols[i];
+  }));
+
+  // ===== parameters =====
+  const PARAMS = [
+    { g:'Mask', open:true, items:[
+      { id:'mw',   l:'Width (cells)',          min:0, max:13,  step:.5,  v:3.5 },
+      { id:'mh',   l:'Height (cells)',         min:0, max:7.5, step:.5,  v:3 },
+      { id:'mdyn', l:'Elasticity (± cells)',   min:0, max:4,   step:.5,  v:2.5 },
+      { id:'cube', l:'Cube size', t:'s', opts:[[P,'Small · ½ cell'],[B,'Large · 1 cell']], v:P },
+      { id:'snap', l:'Snap to grid', t:'c', v:true },
+      { id:'follow', l:'Follow cursor (no click)', t:'c', v:true },
+      { id:'ui',   l:'Show handle', t:'c', v:true }
+    ]},
+    { g:'Edge', items:[
+      { id:'fr',    l:'Reach (cubes)',         min:0, max:5,  step:.5,  v:0 },
+      { id:'dens',  l:'Density',               min:0, max:1,  step:.05, v:.15 },
+      { id:'life',  l:'Flicker speed',         min:0, max:5,  step:.1,  v:0 },
+      { id:'lead',  l:'Reaction to motion',    min:0, max:1,  step:.05, v:.5 },
+      { id:'trail', l:'Trail (s)',             min:0, max:3,  step:.1,  v:0 }
+    ]},
+    { g:'Reveal', items:[
+      { id:'flip',   l:'3D cubes (share)',        min:0,  max:.5, step:.01, v:.08 },
+      { id:'adur',   l:'Duration (s)',            min:.1, max:1.5, step:.05, v:.1 },
+      { id:'acurve', l:'Curve (2 soft · 4 snappy)', min:1, max:5,  step:.1,  v:2.2 }
+    ]},
+    { g:'Pattern', items:[
+      { id:'mode', l:'Motion', t:'s', opts:[['rings','Rings · clockwise'],['snake','Snake']], v:'rings' },
+      { id:'pal',  l:'Palette', t:'s', opts:[['brand','Motion Highway'],['grey','Greys'],['orig','Original · green core']], v:'brand' },
+      { id:'tint', l:'Orange / yellow share', min:0, max:1, step:.05, v:.3 },
+      { id:'navy', l:'Ink frequency',         min:0, max:1, step:.05, v:.15 },
+      { id:'vari', l:'Variety',               min:0, max:1, step:.05, v:.6 },
+      { id:'idle', l:'Idle speed',            min:0, max:1, step:.01, v:.04 },
+      { id:'vref', l:'Cursor speed for 100% (px/s)', min:100, max:3000, step:50, v:800 },
+      { id:'uspd', l:'Snake speed (cells/s)', min:0, max:12, step:.1, v:2 },
+      { id:'ufl',  l:'Smoothness',            min:0, max:1, step:.05, v:.6 },
+      { id:'spd',  l:'Ring speed (steps/s)',  min:0, max:3, step:.05, v:.4 },
+      { id:'inc',  l:'Ring offset',           min:0, max:1, step:.05, v:.25 }
+    ]},
+    { g:'Background', items:[
+      { id:'bgspd', l:'Speed (cells/s)', min:0, max:1, step:.01, v:.02 },
+      { id:'bgfl',  l:'Smoothness',      min:0, max:1, step:.05, v:.8 }
+    ]}
+  ];
+  const V = {};
+  const defaults = () => PARAMS.forEach(g => g.items.forEach(p => V[p.id] = p.v));
+  defaults();
+  const fmt = v => (Math.round(v*100)/100).toString();
+
+  // ===== variety: each motif is a variation of the base motif =====
+  let SEED = 1;
+  const GREYS = ['L','M','D','B','K'];
+  function tileRng(tx, ty){
+    let a = Math.imul(tx*73856093 ^ ty*19349663 ^ SEED*83492791, 2654435761) >>> 0;
+    return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+  }
+  const pick = (rnd, arr) => arr[Math.floor(rnd()*arr.length)];
+  function toneMap(rnd, v){
+    const m = { L:'L', M:'M', D:'D', B:'B', K:'K', G:'G', Y:'Y' };
+    const swaps = Math.floor(rnd() * 3 * v);
+    for(let n=0; n<swaps; n++){
+      const a = pick(rnd, GREYS), b = pick(rnd, GREYS);
+      const t = m[a]; m[a] = m[b]; m[b] = t;
+    }
+    if(rnd() < v*.5) m.G = pick(rnd, ['B','D','G','G']);
+    if(rnd() < v*.5) m.Y = pick(rnd, ['L','Y','K','Y']);
+    return m;
+  }
+  const tileCache = new Map();
+  function tileVariant(tx, ty){
+    const key = tx + ',' + ty;
+    if(tileCache.has(key)) return tileCache.get(key);
+    const v = V.vari, rnd = tileRng(tx, ty);
+    const rot = rnd() < v ? Math.floor(rnd()*4) : 0, flip = rnd() < v*.5;
+    let sub = Array.from({length:12}, (_, y) => Array.from({length:12}, (_, x) => {
+      let sx = flip ? 11 - x : x, sy = y;
+      for(let k=0; k<rot; k++){ const t = sx; sx = sy; sy = 11 - t; }
+      return TSUB[sy][sx];
+    }));
+    const m = toneMap(rnd, v);
+    sub = sub.map(row => row.map(c => m[c]));
+    if(rnd() < v*.35){
+      const g1 = pick(rnd, GREYS), g2 = pick(rnd, GREYS);
+      for(let y=4; y<8; y++) for(let x=4; x<8; x++) sub[y][x] = ((x>>1) + (y>>1)) % 2 ? g1 : g2;
+    }
+    for(let by=0; by<6; by++) for(let bx=0; bx<6; bx++){
+      if(rnd() < v*.22){
+        const c = pick(rnd, GREYS);
+        for(let dy=0; dy<2; dy++) for(let dx=0; dx<2; dx++) sub[by*2+dy][bx*2+dx] = c;
+      }
+    }
+    for(let by=0; by<6; by++) for(let bx=0; bx<6; bx++){
+      if(rnd() < V.navy){
+        for(let dy=0; dy<2; dy++) for(let dx=0; dx<2; dx++){
+          const y = by*2+dy, x = bx*2+dx;
+          if(sub[y][x] === 'B') sub[y][x] = 'N';
+        }
+      }
+    }
+    for(let by=0; by<6; by++) for(let bx=0; bx<6; bx++){
+      if(rnd() < V.tint){
+        const hue = pick(rnd, ACCENTS);
+        for(let dy=0; dy<2; dy++) for(let dx=0; dx<2; dx++){
+          const y = by*2+dy, x = bx*2+dx;
+          sub[y][x] = tintFor(sub[y][x], hue);
+        }
+      }
+    }
+    tileCache.set(key, sub);
+    return sub;
+  }
+  const ringCache = new Map();
+  function ringVariant(tx, ty){
+    const key = tx + ',' + ty;
+    if(ringCache.has(key)) return ringCache.get(key);
+    const v = V.vari, rnd = tileRng(tx, ty);
+    const res = { map: toneMap(rnd, v), off: RINGS.map(r => rnd() < v ? Math.floor(rnd()*r.slots.length) : 0) };
+    res.hue = RINGS.map(r => r.cols.split('').map(() => rnd() < V.tint ? pick(rnd, ACCENTS) : null));
+    res.navy = RINGS.map(() => rnd() < V.navy);
+    ringCache.set(key, res);
+    return res;
+  }
+
+  // ===== snake underlayer =====
+  const X0 = W/2 - 3*P, Y0 = H/2 - 3*P;
+  const CC_MIN = -12, CC_N = 30;
+  const bands = [];
+  function rebuildUnder(){
+    tileCache.clear(); ringCache.clear(); bands.length = 0;
+    for(let b=-2; b<=2; b++){
+      const path = [];
+      for(let c=0; c<CC_N; c++){
+        const cc = CC_MIN + c;
+        for(let k=0; k<6; k++) path.push([cc, 6*b + (c % 2 === 0 ? k : 5-k)]);
+      }
+      const items = path.map(([cc, r]) => {
+        const T = tileVariant(Math.floor(cc/6), Math.floor(r/6));
+        const ty = mod(r, 6) * 2, tx = mod(cc, 6) * 2;
+        return [T[ty][tx], T[ty][tx+1], T[ty+1][tx], T[ty+1][tx+1]];
+      });
+      bands.push({ path, items, dir: (b % 2 === 0) ? 1 : -1 });
+    }
+  }
+  let snakePhase = 0;
+
+  // ===== slow snake background =====
+  function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  const rand = rng(7);
+  const TINTS = ['#DEDDD4','#E3E2DA','#D8D7CC','#E6E5DE','#DCDBD1','#E1E0D8'];
+  const BG_I0 = -8, BG_NI = 18, BG_J0 = -5, BG_NJ = 11;
+  const bgPath = [];
+  for(let c=0; c<BG_NI; c++){
+    for(let k=0; k<BG_NJ; k++) bgPath.push([BG_I0 + c, c % 2 === 0 ? BG_J0 + BG_NJ - 1 - k : BG_J0 + k]);
+  }
+  const bgCols = bgPath.map(() => TINTS[Math.floor(rand()*TINTS.length)]);
+  let bgPhase = 0;
+
+  // ===== state =====
+  const S = { tx:W/2, ty:H/2, mx:W/2, my:H/2, open:1, o:0, drag:false, showUI:true };
+  let cv = null, ctx = null, raf = 0, alive = false, root = null;
+  let rec = null, chunks = [], mime = '';
+  let CLEAN = false;
+
+  // ===== drawing =====
+  function drawBackground(){
+    const s = Math.floor(bgPhase), e = stepEase(bgPhase - s, V.bgfl), L = bgPath.length;
+    for(let p=0; p<L; p++){
+      const a = bgPath[mod(p + s, L)], b = bgPath[mod(p + s + 1, L)];
+      const adj = Math.abs(a[0]-b[0]) + Math.abs(a[1]-b[1]) === 1;
+      const gx = adj ? a[0] + (b[0]-a[0])*e : a[0];
+      const gy = adj ? a[1] + (b[1]-a[1])*e : a[1];
+      const x = Math.round(W/2 + gx*B - B/2), y = Math.round(H/2 + gy*B - B/2);
+      if(x < -B || x > W || y < -B || y > H) continue;
+      ctx.fillStyle = bgCols[p];
+      ctx.fillRect(x, y, B, B);
+    }
+    [[W/2 - 6*B, H/2 - 3*B], [W/2 + 6*B, H/2 + 3*B]].forEach(([x,y]) => {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI/4);
+      ctx.fillStyle = 'rgba(0,0,0,.035)';
+      const d = B/Math.SQRT2; ctx.fillRect(-d/2, -d/2, d, d);
+      ctx.restore();
+    });
+  }
+  function drawSnake(PAL, r){
+    const s = Math.floor(snakePhase), e0 = stepEase(snakePhase - s, V.ufl), e = CLEAN ? Math.round(e0) : e0;
+    for(const band of bands){
+      const L = band.path.length;
+      for(let p=0; p<L; p++){
+        const a = band.path[mod(p + band.dir*s, L)], b = band.path[mod(p + band.dir*(s+1), L)];
+        const adj = Math.abs(a[0]-b[0]) + Math.abs(a[1]-b[1]) === 1;
+        const cx = adj ? a[0] + (b[0]-a[0])*e : a[0];
+        const cy = adj ? a[1] + (b[1]-a[1])*e : a[1];
+        const x = Math.round(X0 + cx*P), y = Math.round(Y0 + cy*P);
+        if(x + P < r.x0 || x > r.x1 || y + P < r.y0 || y > r.y1) continue;
+        const it = band.items[p];
+        if(it[0] === it[1] && it[0] === it[2] && it[0] === it[3]){
+          ctx.fillStyle = PAL[it[0]]; ctx.fillRect(x, y, P, P);
+        } else {
+          ctx.fillStyle = PAL[it[0]]; ctx.fillRect(x,     y,     Q, Q);
+          ctx.fillStyle = PAL[it[1]]; ctx.fillRect(x + Q, y,     Q, Q);
+          ctx.fillStyle = PAL[it[2]]; ctx.fillRect(x,     y + Q, Q, Q);
+          ctx.fillStyle = PAL[it[3]]; ctx.fillRect(x + Q, y + Q, Q, Q);
+        }
+      }
+    }
+  }
+  function drawRings(PAL, r){
+    for(let n=-3; n<=3; n++) for(let m=-5; m<=5; m++){
+      const tx = W/2 + m*TILE, ty = H/2 + n*TILE;
+      if(tx + TILE/2 < r.x0 || tx - TILE/2 > r.x1 || ty + TILE/2 < r.y0 || ty - TILE/2 > r.y1) continue;
+      const rv = ringVariant(m, n);
+      RINGS.forEach((ring, ri) => {
+        const N = ring.slots.length, s = Math.floor(ring.phase) + rv.off[ri], e0 = stepEase(ring.phase - Math.floor(ring.phase), V.ufl), e = CLEAN ? Math.round(e0) : e0;
+        for(let i=0; i<N; i++){
+          const a = ring.slots[mod(i + s, N)], b = ring.slots[mod(i + s + 1, N)];
+          const x = a.x + (b.x - a.x)*e, y = a.y + (b.y - a.y)*e;
+          let col = rv.map[ring.cols[i]];
+          if(col === 'B' && rv.navy[ri]) col = 'N';
+          const hu = rv.hue[ri][i];
+          ctx.fillStyle = PAL[hu ? tintFor(col, hu) : col];
+          ctx.fillRect(Math.round(tx + x - ring.s/2), Math.round(ty + y - ring.s/2), ring.s, ring.s);
+        }
+      });
+    }
+  }
+  const drawUnder = (PAL, r) => V.mode === 'snake' ? drawSnake(PAL, r) : drawRings(PAL, r);
+
+  // ===== organic mask =====
+  const MX0 = W/2 - B/2, MY0 = H/2 - B/2;
+  const maskG = () => +V.cube;
+  const easeIO = (t, n) => t < .5 ? Math.pow(2*t, n) / 2 : 1 - Math.pow(2 - 2*t, n) / 2;
+  const mcells = new Map();
+  function hash(i, j, s){ let h = Math.imul(i*374761393 + j*668265263 + s*982451653, 1274126177); h ^= h >>> 13; h = Math.imul(h, 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  function getCell(i, j){
+    const key = i + ',' + j;
+    let c = mcells.get(key);
+    if(!c){ c = { i, j, a:0, hold:0, r1:hash(i,j,1), r2:hash(i,j,2), r3:hash(i,j,3) }; mcells.set(key, c); }
+    return c;
+  }
+  let lastG = 0;
+  function updateMaskCells(dt, t, hw, hh){
+    const G = maskG();
+    if(G !== lastG){ mcells.clear(); lastG = G; }
+    const R = V.fr;
+    const sp = Math.hypot(S.vx || 0, S.vy || 0);
+    const open = hw > .5 && hh > .5;
+    const seen = new Set();
+    if(open){
+      const i0 = Math.floor((S.mx - hw - MX0)/G) - Math.ceil(R) - 1, i1 = Math.floor((S.mx + hw - MX0)/G) + Math.ceil(R) + 1;
+      const j0 = Math.floor((S.my - hh - MY0)/G) - Math.ceil(R) - 1, j1 = Math.floor((S.my + hh - MY0)/G) + Math.ceil(R) + 1;
+      for(let j=j0; j<=j1; j++) for(let i=i0; i<=i1; i++){
+        const cx = MX0 + (i + .5)*G, cy = MY0 + (j + .5)*G;
+        const ox = cx - S.mx, oy = cy - S.my;
+        const dx = Math.max(0, Math.abs(ox) - hw) / G, dy = Math.max(0, Math.abs(oy) - hh) / G;
+        const d = Math.max(dx, dy);
+        const c = getCell(i, j); seen.add(c);
+        let target = 0;
+        if(d <= 0){
+          target = 1;
+          c.hold = V.trail * (.3 + c.r3 * 1.2);
+        } else if(d <= R + .5){
+          let p = V.dens * (1 - (d - .5) / (R + .5));
+          const ol = Math.hypot(ox, oy) || 1;
+          p += clamp((ox * (S.vx||0) + oy * (S.vy||0)) / ol / 900, -.6, .6) * V.lead;
+          p *= S.o;
+          const n = .5 + .5 * Math.sin(t * V.life * (.5 + c.r1) + c.r2 * 6.283);
+          if(n < p) target = 1;
+        }
+        if(c.hold > 0 && d > 0){ c.hold -= dt * (1 + sp/1500); if(c.hold > 0) target = 1; }
+        c.target = target;
+      }
+    }
+    for(const c of mcells.values()){
+      if(!seen.has(c)){
+        c.hold -= dt;
+        c.target = (c.hold > 0 && S.o > .05) ? 1 : 0;
+      }
+      c.p = c.p || 0;
+      const stepP = dt / Math.max(.05, V.adur);
+      if(c.target > c.p) c.p = Math.min(c.target, c.p + stepP);
+      else if(c.target < c.p) c.p = Math.max(c.target, c.p - stepP);
+      c.a = easeIO(c.p, V.acurve);
+      if(c.p <= 0 && c.target === 0 && c.hold <= 0) mcells.delete(c.i + ',' + c.j);
+    }
+  }
+  function maskTick(dt, t){
+    const k = r => 1 - Math.exp(-dt*r);
+    S.o += (S.open - S.o) * k(7);
+    const cvx = dt > 0 ? (S.tx - (S.ptx ?? S.tx)) / dt : 0, cvy = dt > 0 ? (S.ty - (S.pty ?? S.ty)) / dt : 0;
+    S.ptx = S.tx; S.pty = S.ty;
+    S.cvx = (S.cvx || 0) + (cvx - (S.cvx || 0)) * k(5);
+    S.cvy = (S.cvy || 0) + (cvy - (S.cvy || 0)) * k(5);
+    const nx = Math.min(1, Math.abs(S.cvx) / Math.max(1, V.vref)), ny = Math.min(1, Math.abs(S.cvy) / Math.max(1, V.vref));
+    S.dw = (S.dw || 0) + (V.mdyn * (nx - .5*ny) - (S.dw || 0)) * k(4);
+    S.dh = (S.dh || 0) + (V.mdyn * (ny - .5*nx) - (S.dh || 0)) * k(4);
+    const mwC = Math.max(1, Math.round((V.mw + S.dw) * 2) / 2), mhC = Math.max(1, Math.round((V.mh + S.dh) * 2) / 2);
+    const mw = mwC * B, mh = mhC * B;
+    let cx = S.tx, cy = S.ty;
+    if(V.snap){
+      const gx0 = W/2 - B/2, gy0 = H/2 - B/2;
+      cx = gx0 + Math.round((S.tx - mw/2 - gx0)/B)*B + mw/2;
+      cy = gy0 + Math.round((S.ty - mh/2 - gy0)/B)*B + mh/2;
+    }
+    const pmx = S.mx, pmy = S.my;
+    S.mx += (cx - S.mx) * k(10);
+    S.my += (cy - S.my) * k(10);
+    S.hw = mw * S.o / 2; S.hh = mh * S.o / 2;
+    if(dt > 0){
+      S.vx = (S.vx || 0) + ((S.mx - pmx)/dt - (S.vx || 0)) * k(6);
+      S.vy = (S.vy || 0) + ((S.my - pmy)/dt - (S.vy || 0)) * k(6);
+    }
+    updateMaskCells(dt, t, S.hw, S.hh);
+    for(const c of mcells.values()){
+      if(c.a < .02 && c.target === 1 && !c.rolled){
+        const corner = Math.floor(Math.random() * 4);
+        c.ccx = corner & 1; c.ccy = corner >> 1;
+        c.flip = Math.random() < V.flip;
+        c.axis = Math.random() < .5 ? 'x' : 'y';
+        c.fdir = Math.random() < .5 ? 1 : -1;
+        c.rolled = true;
+      }
+      if(c.target === 0 && c.a < .02) c.rolled = false;
+      if(c.ccx === undefined){ const corner = Math.floor(c.r2 * 4); c.ccx = corner & 1; c.ccy = corner >> 1; }
+    }
+  }
+
+  // 3D cubes: paired colours (grey ↔ light grey, yellow ↔ orange…)
+  const PAIR = { L:'D', D:'L', M:'B', B:'M', K:'L', N:'M', a1:'a3', a3:'a1', a2:'a1', G:'a1', Y:'a3' };
+  const pairCache = new Map();
+  function pairPalette(PAL){
+    if(pairCache.has(PAL)) return pairCache.get(PAL);
+    const out = {};
+    Object.keys(PAL).forEach(k => out[k] = PAL[PAIR[k] || k] || PAL[k]);
+    pairCache.set(PAL, out);
+    return out;
+  }
+  function drawUnderFace(PALX, cell, f, axis){
+    if(f.w < .5 || f.h < .5) return;
+    CLEAN = true;
+    const G = cell.x1 - cell.x0;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(f.x, f.y, f.w, f.h); ctx.clip();
+    if(axis === 'x'){ ctx.translate(f.x, 0); ctx.scale(f.w / G, 1); ctx.translate(-cell.x0, 0); }
+    else if(axis === 'y'){ ctx.translate(0, f.y); ctx.scale(1, f.h / G); ctx.translate(0, -cell.y0); }
+    ctx.fillStyle = PALX.M; ctx.fillRect(cell.x0, cell.y0, G, G);
+    drawUnder(PALX, cell);
+    ctx.restore();
+    CLEAN = false;
+  }
+  function shadeFace(x, y, w, h, a){
+    if(w < .5 || h < .5 || a <= 0) return;
+    ctx.fillStyle = `rgba(30,30,40,${a})`; ctx.fillRect(x, y, w, h);
+  }
+
+  // ===== loop (fixed 25 fps, fixed time step) =====
+  const FPS = 25, FRAME_MS = 1000 / FPS;
+  let last = 0, acc = 0;
+  function loop(nowMs){
+    if(!alive) return;
+    raf = requestAnimationFrame(loop);
+    acc += clamp(nowMs - last, 0, 200); last = nowMs;
+    if(acc < FRAME_MS) return;
+    acc = acc % FRAME_MS;
+    frame();
+  }
+  function frame(){
+    const dt = 1 / FPS;
+    const k = r => 1 - Math.exp(-dt*r);
+    bgPhase += dt * V.bgspd;
+    const curSp = Math.hypot(S.vx || 0, S.vy || 0);
+    const uTarget = V.idle + (1 - V.idle) * Math.min(2, curSp / Math.max(1, V.vref));
+    S.uf = (S.uf ?? V.idle) + (uTarget - (S.uf ?? V.idle)) * k(4);
+    snakePhase += dt * V.uspd * S.uf;
+    RINGS.forEach((r,i) => { r.phase += dt * V.spd * S.uf * (1 + V.inc*i); });
+
+    S.mt = (S.mt || 0) + dt;
+    maskTick(dt, S.mt);
+    const hw = S.hw || 0, hh = S.hh || 0;
+
+    ctx.fillStyle = '#dddcd3'; ctx.fillRect(0,0,W,H);
+    drawBackground();
+
+    const G = maskG(), path = new Path2D();
+    let any = false, r = { x0:1e9, x1:-1e9, y0:1e9, y1:-1e9 };
+    const flips = [];
+    for(const c of mcells.values()){
+      if(c.a < .01) continue;
+      if(c.flip && c.a < .999){ flips.push(c); continue; }
+      const X = MX0 + c.i*G, Y = MY0 + c.j*G;
+      const s = G * c.a;
+      const x = X + c.ccx * (G - s), y = Y + c.ccy * (G - s);
+      path.rect(Math.round(x), Math.round(y), Math.round(s), Math.round(s));
+      any = true;
+      r.x0 = Math.min(r.x0, X); r.x1 = Math.max(r.x1, X + G);
+      r.y0 = Math.min(r.y0, Y); r.y1 = Math.max(r.y1, Y + G);
+    }
+    const PAL = PALS[V.pal] || PALS.brand;
+    if(any){
+      ctx.save();
+      ctx.clip(path);
+      ctx.fillStyle = PAL.M; ctx.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+      drawUnder(PAL, r);
+      ctx.restore();
+    }
+
+    if(flips.length){
+      const PAL2 = pairPalette(PAL);
+      for(const c of flips){
+        const X = MX0 + c.i*G, Y = MY0 + c.j*G;
+        const cell = { x0:X, x1:X+G, y0:Y, y1:Y+G };
+        const T = .45;
+        if(c.a < T){
+          const s = G * (c.a / T);
+          const x = X + c.ccx * (G - s), y = Y + c.ccy * (G - s);
+          drawUnderFace(PAL2, cell, { x:Math.round(x), y:Math.round(y), w:Math.round(s), h:Math.round(s) }, null);
+        } else {
+          const u = (c.a - T) / (1 - T);
+          const th = (1 - u) * Math.PI/2;
+          const co = Math.cos(th), si = Math.sin(th);
+          const front = G * co / (co + si), side = G - front;
+          if(c.axis === 'y'){
+            const fx = c.fdir > 0 ? X + side : X, sx = c.fdir > 0 ? X : X + front;
+            drawUnderFace(PAL2, cell, { x:sx, y:Y, w:side,  h:G }, 'x');
+            drawUnderFace(PAL,  cell, { x:fx, y:Y, w:front, h:G }, 'x');
+            shadeFace(sx, Y, side, G, .10 * si); shadeFace(fx, Y, front, G, .10 * (1 - co));
+          } else {
+            const fy = c.fdir > 0 ? Y + side : Y, sy = c.fdir > 0 ? Y : Y + front;
+            drawUnderFace(PAL2, cell, { x:X, y:sy, w:G, h:side  }, 'y');
+            drawUnderFace(PAL,  cell, { x:X, y:fy, w:G, h:front }, 'y');
+            shadeFace(X, sy, G, side, .10 * si); shadeFace(X, fy, G, front, .10 * (1 - co));
+          }
+        }
+      }
+    }
+
+    if(S.showUI){
+      if(hw > .5 && hh > .5){ ctx.setLineDash([8,8]); ctx.strokeStyle = 'rgba(226,82,46,.75)'; ctx.lineWidth = 2; ctx.strokeRect(S.mx-hw, S.my-hh, 2*hw, 2*hh); ctx.setLineDash([]); }
+      ctx.beginPath(); ctx.arc(S.tx, S.ty, 9, 0, 7);
+      ctx.fillStyle = '#FAFAF7'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#111110'; ctx.stroke();
+    }
+  }
+
+  // ===== recording =====
+  function toggleRec(btn){
+    if(rec && rec.state==='recording'){ rec.stop(); return; }
+    if(!window.MediaRecorder || !cv.captureStream){ toast('Recording is not supported in this browser'); return; }
+    mime = ['video/mp4;codecs=avc1','video/webm;codecs=vp9','video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+    rec = new MediaRecorder(cv.captureStream(25), { mimeType:mime, videoBitsPerSecond:25e6 });
+    chunks = [];
+    rec.ondataavailable = e => chunks.push(e.data);
+    rec.onstop = () => {
+      const blob = new Blob(chunks, { type: mime || 'video/webm' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'motion-highway-background.' + (mime.includes('mp4') ? 'mp4' : 'webm');
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+      btn.textContent = '● Record'; btn.classList.remove('on');
+      S.showUI = V.ui;
+    };
+    S.showUI = false;
+    rec.start();
+    btn.textContent = '■ Stop & download'; btn.classList.add('on');
+  }
+
+  // ===== panel (board design language) =====
+  const rowHTML = p => {
+    if(p.t === 's') return `<div class="prm"><label class="mono" for="bg_${p.id}">${esc(p.l)}</label><select id="bg_${p.id}" data-p="${p.id}">${p.opts.map(([v,t])=>`<option value="${v}"${String(v)===String(V[p.id])?' selected':''}>${esc(t)}</option>`).join('')}</select></div>`;
+    if(p.t === 'c') return `<label class="chk mono"><input type="checkbox" id="bg_${p.id}" data-p="${p.id}"${V[p.id]?' checked':''}><span>${esc(p.l)}</span></label>`;
+    return `<div class="prm"><label class="mono" for="bg_${p.id}"><span>${esc(p.l)}</span><b id="bgv_${p.id}">${fmt(V[p.id])}</b></label><input class="rg" type="range" id="bg_${p.id}" data-p="${p.id}" min="${p.min}" max="${p.max}" step="${p.step}" value="${V[p.id]}"></div>`;
+  };
+  function panel(){
+    return `<div class="tool" id="bgtool">
+      <div class="tool-bar">
+        <button type="button" class="btn small on" data-bg="open" title="Show / hide the mask (space)">Mask</button>
+        <button type="button" class="btn small" data-bg="center">Recenter</button>
+        <button type="button" class="btn small" data-bg="shuffle" title="Draw a new set of motif variations">Shuffle</button>
+        <button type="button" class="btn small rec" data-bg="rec">● Record</button>
+      </div>
+      ${PARAMS.map(g => `<details class="grp"${g.open?' open':''}><summary><span class="mono">${esc(g.g)}</span><span class="cr">${ic('chevR')}</span><span class="cd">${ic('chevD')}</span></summary><div class="grp-b">${g.items.map(rowHTML).join('')}</div></details>`).join('')}
+      <div class="tool-bar end">
+        <button type="button" class="btn small" data-bg="copy">Copy settings</button>
+        <button type="button" class="btn small" data-bg="paste">Paste settings</button>
+        <button type="button" class="btn small" data-bg="reset">Reset</button>
+      </div>
+    </div>`;
+  }
+  function syncPanel(){
+    if(!root) return;
+    PARAMS.forEach(g => g.items.forEach(p => {
+      const el = root.querySelector('#bg_'+p.id); if(!el) return;
+      if(p.t === 'c') el.checked = !!V[p.id]; else el.value = V[p.id];
+      const b = root.querySelector('#bgv_'+p.id); if(b) b.textContent = fmt(V[p.id]);
+    }));
+  }
+  function onInput(e){
+    const el = e.target.closest('[data-p]'); if(!el) return;
+    const id = el.dataset.p, p = PARAMS.flatMap(g=>g.items).find(x=>x.id===id);
+    V[id] = p.t==='c' ? el.checked : p.t==='s' ? (isNaN(+el.value) ? el.value : +el.value) : +el.value;
+    const b = root.querySelector('#bgv_'+id); if(b) b.textContent = fmt(V[id]);
+    if(id === 'ui') S.showUI = V.ui && !(rec && rec.state==='recording');
+    if(e.type === 'change' && (id==='vari' || id==='tint' || id==='navy')) rebuildUnder();
+  }
+  function onClick(e){
+    const b = e.target.closest('[data-bg]'); if(!b) return;
+    const a = b.dataset.bg;
+    if(a === 'open'){ S.open = S.open ? 0 : 1; b.classList.toggle('on', !!S.open); }
+    else if(a === 'center'){ S.tx = W/2; S.ty = H/2; }
+    else if(a === 'shuffle'){ SEED++; rebuildUnder(); }
+    else if(a === 'rec') toggleRec(b);
+    else if(a === 'reset'){ defaults(); S.showUI = true; rebuildUnder(); syncPanel(); }
+    else if(a === 'copy'){
+      const txt = JSON.stringify(V);
+      try{ navigator.clipboard.writeText(txt).then(()=>toast('Settings copied'), ()=>prompt('Copy these settings', txt)); }catch(err){ prompt('Copy these settings', txt); }
+    } else if(a === 'paste'){
+      const txt = prompt('Paste settings'); if(!txt) return;
+      try{ const o = JSON.parse(txt); Object.keys(V).forEach(k => { if(k in o) V[k] = o[k]; }); S.showUI = V.ui; rebuildUnder(); syncPanel(); toast('Settings applied'); }
+      catch(err){ toast('Invalid settings'); }
+    }
+  }
+  const toCanvas = e => { const r = cv.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width, (e.clientY-r.top)*H/r.height]; };
+  const pdown = e => { S.drag = true; cv.setPointerCapture(e.pointerId); [S.tx,S.ty] = toCanvas(e); };
+  const pmove = e => { if(S.drag || V.follow) [S.tx,S.ty] = toCanvas(e); };
+  const pup   = () => { S.drag = false; };
+  const onKey = e => {
+    if(e.code !== 'Space' || /^(INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY)$/.test(e.target.tagName)) return;
+    e.preventDefault(); S.open = S.open ? 0 : 1;
+    const b = root && root.querySelector('[data-bg="open"]'); if(b) b.classList.toggle('on', !!S.open);
+  };
+
+  function start(canvas, panelRoot){
+    stop();
+    cv = canvas; ctx = cv.getContext('2d'); root = panelRoot;
+    cv.width = W; cv.height = H;
+    S.open = 1; S.drag = false; S.showUI = V.ui; mcells.clear(); lastG = 0;
+    rebuildUnder();
+    cv.addEventListener('pointerdown', pdown); cv.addEventListener('pointermove', pmove);
+    cv.addEventListener('pointerup', pup); cv.addEventListener('pointercancel', pup);
+    if(root){ root.addEventListener('input', onInput); root.addEventListener('change', onInput); root.addEventListener('click', onClick); }
+    document.addEventListener('keydown', onKey);
+    alive = true; last = performance.now(); acc = 0;
+    raf = requestAnimationFrame(loop);
+  }
+  function stop(){
+    alive = false; cancelAnimationFrame(raf);
+    if(rec && rec.state === 'recording'){ try{ rec.stop(); }catch(e){} }
+    document.removeEventListener('keydown', onKey);
+    cv = null; ctx = null; root = null;
+  }
+  // advance n frames at once (used to render thumbnails deterministically)
+  function step(n){ for(let i=0;i<(n||1);i++) frame(); }
+  return { panel, start, stop, step, V, S };
+})();
+
 /* ---------- Detail ---------- */
 function openDetail(id){
   state.open = id; state.view = null;
   $('#detail').classList.add('open'); document.body.style.overflow='hidden';
   renderDetail();
 }
-function closeDetail(){ state.open=-1; $('#detail').classList.remove('open'); $('#sheet').innerHTML=''; document.body.style.overflow=''; }
+function closeDetail(){ BG.stop(); state.open=-1; $('#detail').classList.remove('open'); $('#sheet').innerHTML=''; document.body.style.overflow=''; }
 function step(d){
   const list = filtered(); if(!list.length) return;
   let k = list.findIndex(r=>r.id===state.open); k = (k+d+list.length)%list.length;
@@ -596,6 +1266,7 @@ function step(d){
 }
 function viewsOf(i){
   const p = parse(i.url), v = [];
+  if(i.tool) return ['tool'];
   if(i.media) v.push('media');
   if(p.embed) v.push('embed');
   if(i.thumb || p.thumb) v.push('thumb');
@@ -607,36 +1278,40 @@ function renderDetail(){
   if(!views.includes(state.view)) state.view = views[0] || 'none';
   state.loop = null;
   const isVid = state.view==='media' && isVidItem(i);
+  const cardP = ['X','Instagram','Pinterest'].includes(p.platform), card = state.view==='embed' && cardP, dark = document.documentElement.dataset.theme==='dark';
   let media = '';
   if(isVid){
     media = `<div class="vwrap"><video id="vid" src="${esc(vsrc(i.media))}" controls autoplay loop playsinline ${thumb?`poster="${esc(thumb)}"`:''}></video><div class="tl" id="tl"><span class="lbl mono">Highlights</span></div></div>
       <div class="loopbadge mono" id="loopb"><span id="loopt"></span><button id="loopx" aria-label="Stop loop">${ic('close',.4)}</button></div>`;
+  } else if(state.view==='tool'){
+    media = '<canvas id="bgc" aria-label="Interactive background"></canvas>';
   } else if(state.view==='media' && mkind(i)==='html'){
     media = `<iframe class="app" src="${esc(vsrc(i.media))}" title="${esc(i.title||'Interactive')}" sandbox="allow-scripts allow-downloads" allow="fullscreen"></iframe>`;
   } else if(state.view==='media'){
     media = `<img class="bg" src="${esc(vsrc(i.media))}" alt="">`;
   } else if(state.view==='embed'){
-    media = thumb ? `<img class="bg" src="${esc(thumb)}" alt="">` : '';
+    media = thumb && !card ? `<img class="bg" src="${esc(thumb)}" alt="">` : '';
     if(p.kind==='video') media = `<video src="${esc(p.embed)}" controls autoplay loop playsinline></video>`;
-    else media += `<iframe class="${p.kind==='ig'?'ig':''}" src="${esc(p.embed)}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen loading="lazy"></iframe>`;
+    else media += `<iframe class="${p.kind==='ig'?'ig':p.platform==='X'?'tw':''}" src="${esc(p.platform==='X' ? p.embed.replace('theme=light','theme='+(dark?'dark':'light'))+'&hideThread=true' : p.embed)}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen loading="lazy"></iframe>`;
   } else if(state.view==='thumb'){
     media = `<img class="bg" src="${esc(thumb)}" alt="">`;
   } else {
     media = `<div class="ph" style="position:absolute;inset:0"><span class="mono">${esc(platformOf(i))}</span><b>${esc(i.title||'')}</b></div>`;
   }
-  const VL = {media: MKL[mkind(i)], embed:'Player', thumb:'Thumbnail'};
+  const VL = {media: MKL[mkind(i)], embed:cardP?'Post':'Player', thumb:'Thumbnail'};
   const sw = views.length>1 ? `<div class="switch">${views.map(v=>`<button data-view="${v}" class="${state.view===v?'on':''}">${VL[v]}</button>`).join('')}</div>` : '';
-  const note = (!views.includes('embed') && !views.includes('media'))
+  const note = (!views.includes('embed') && !views.includes('media') && !views.includes('tool'))
     ? `<span class="note mono">${i.url?esc(platformOf(i))+' can’t be embedded — open the link ↗':'No link or file yet — click Edit'}</span>` : '';
   const list = filtered(), idx = list.findIndex(x=>x.id===i.id);
   const d = i.date ? new Date(i.date) : null;
   $('#sheet').innerHTML = `
     <button class="x" data-close aria-label="Close">${ic('close')}</button>
-    <div class="media">${media}${sw}${note}</div>
+    <div class="media${state.view==='tool'?' tool':''}${card?' emb':''}">${media}${sw}${note}</div>
     <div class="info">
       <div class="info-scroll">
         <span class="chip tag">${esc(S(i.section).label)}  /  ${esc(pathLabel(i))}</span>
         <h3>${esc(i.title||'Untitled')}</h3>
+        ${state.view==='tool'?BG.panel():''}
         <dl class="kv mono">
           ${i.url||i.section==='refs'?`<dt>Source</dt><dd>${esc(platformOf(i))}</dd>`:''}
           ${i.author?`<dt>By</dt><dd>${esc(i.author)}</dd>`:''}
@@ -665,6 +1340,7 @@ function renderDetail(){
     </div>`;
   renderComments();
   if(isVid) wireVideo();
+  if(state.view==='tool') BG.start($('#bgc'), $('#bgtool'));
 }
 
 /* ---------- Comments ---------- */
@@ -734,7 +1410,7 @@ function addComment(){
   state.author=$('#cName').value.trim();
   const {t0,t1}=parseTC($('#cTc').value);
   i.comments=i.comments||[];
-  i.comments.push({id:i.comments.reduce((m,c)=>Math.max(m,c.id),0)+1, author:state.author||'Anonymous', text, t0, t1, at:new Date().toISOString()});
+  i.comments.push({id:nextId(), author:state.author||'Anonymous', text, t0, t1, at:new Date().toISOString()});
   $('#cText').value=''; $('#cTc').value='';
   renderComments(); renderGrid(); changed('Comment posted');
 }
@@ -802,21 +1478,23 @@ async function writeFile(path, data){
   const fh = await h.getFileHandle(parts[parts.length-1],{create:true});
   const w = await fh.createWritable(); await w.write(data); await w.close();
 }
-function buildHtml(){
-  const json = JSON.stringify(db).replace(/</g,'\\u003c');
+function buildHtml(d=db){
+  const json = JSON.stringify(d).replace(/</g,'\\u003c');
   return PRISTINE.replace(/(<script type="application\/json" id="board-data">)[\s\S]*?(<\/script>)/, (_,a,b)=>a+json+b);
 }
 let saveT = null, lastSaved = null;
 function changed(msg){
-  state.dirty = true; updateSync();
-  if(msg) toast(msg + (dir || !canConnect ? '' : ' — not saved yet'));
+  state.dirty = true; state.rev = (state.rev || 0) + 1; updateSync();
+  if(msg){ gh.msg = msg; toast(msg + (dir || gh.on || !canConnect ? '' : ' — not saved yet')); }
   if(dir){ clearTimeout(saveT); saveT = setTimeout(saveToFolder, 500); }
+  else if(gh.on){ clearTimeout(gh.t); gh.t = setTimeout(ghSave, 2500); }
 }
 async function saveToFolder(){
   if(!dir) return;
   try{
     for(const [p,f] of Object.entries(pending)){ await writeFile(p,f); delete pending[p]; }
     await writeFile('index.html', buildHtml());
+    await writeFile('board.json', JSON.stringify(db));
     state.dirty = false; lastSaved = new Date(); updateSync();
   }catch(err){ toast('Save failed: '+err.message); dir=null; updateSync(); }
 }
@@ -830,20 +1508,187 @@ async function connect(){
 }
 function updateSync(){
   const el=$('#sync'), t=$('#syncT'); el.className='sync mono';
+  $('#ghBtn').textContent = gh.on ? 'GitHub connected ✓' : 'Sync with GitHub';
+  const web = location.protocol.startsWith('http');
   const np = Object.keys(pending).length;
   if(dir){
     if(state.dirty || np){ el.classList.add('dirty'); t.textContent='Saving…'; }
     else { el.classList.add('ok'); t.textContent=`Saved to ${dir.name}`+(lastSaved?` · ${lastSaved.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`:''); }
     $('#connectBtn').textContent = 'Connected ✓';
+  } else if(gh.on){
+    if(gh.err){ el.classList.add('dirty'); t.textContent = gh.err; }
+    else if(state.dirty || np){ el.classList.add('dirty'); t.textContent = 'Saving to GitHub…'; }
+    else { el.classList.add('ok'); t.textContent = 'Synced with GitHub' + (gh.last ? ` · ${gh.last.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}` : ''); }
   } else if(state.dirty){
-    el.classList.add('dirty'); t.textContent = canConnect ? 'Unsaved changes — connect folder' : 'Unsaved — download index.html';
-  } else t.textContent = canConnect ? 'Not connected (read only)' : 'Read only in this browser';
+    el.classList.add('dirty'); t.textContent = web ? 'Unsaved — sync with GitHub' : canConnect ? 'Unsaved changes — connect folder' : 'Unsaved — download index.html';
+  } else t.textContent = web ? 'Read only — sync with GitHub to edit' : canConnect ? 'Not connected (read only)' : 'Read only in this browser';
 }
 function download(name, text, type){
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
 function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on'),2600); }
+
+/* GH-SYNC-START */
+/* ---------- Shared saving through the GitHub API (no server) ----------
+   Everyone who connects with a token commits board.json (+ index.html + new media files) straight to the repo.
+   Two people editing at the same time is handled by a 3-way merge on item ids, so nobody overwrites the other. */
+const GH = (()=>{
+  let owner = 'pacomeprt', repo = 'motion-highway-board';
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/);
+  if(m){ owner = m[1]; const r = location.pathname.split('/')[1]; if(r) repo = r; }
+  return {owner, repo, branch:'main'};
+})();
+const gh = { token:null, on:false, busy:false, again:false, base:null, last:null, err:'', t:null, msg:'', blobs:{} };
+try{ gh.token = localStorage.getItem('mh-gh-token') || null; }catch(e){}
+gh.on = !!gh.token;
+const jclone = o => JSON.parse(JSON.stringify(o));
+const jsame = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+
+/* base = what the board looked like at my last sync · mine = what I have now · latest = what is on GitHub now */
+function mergeBoards(base, mine, latest){
+  const bI = new Map(base.items.map(i=>[i.id,i])), mI = new Map(mine.items.map(i=>[i.id,i]));
+  const out = latest.items.map(i=>jclone(i)), byId = new Map(out.map(i=>[i.id,i]));
+  const gone = new Set(), added = [];
+  for(const id of bI.keys()) if(!mI.has(id)) gone.add(id);                       // deleted by me
+  for(const [id,m] of mI){
+    const b = bI.get(id), l = byId.get(id);
+    if(!b){ if(!l) added.push(jclone(m)); continue; }                              // new item of mine
+    if(!l || jsame(b,m)) continue;                                                  // deleted by someone else, or untouched by me
+    for(const k of new Set([...Object.keys(b), ...Object.keys(m)])){                // fields I changed win, the rest stays theirs
+      if(k==='comments' || jsame(b[k], m[k])) continue;
+      if(m[k]===undefined) delete l[k]; else l[k] = jclone(m[k]);
+    }
+    const bc = new Map((b.comments||[]).map(c=>[c.id,c])), mc = new Map((m.comments||[]).map(c=>[c.id,c]));
+    const lc = (l.comments||[]).filter(c => !(bc.has(c.id) && !mc.has(c.id)));      // comments I deleted
+    for(const [cid,c] of mc){
+      const k = lc.findIndex(x=>x.id===cid);
+      if(!bc.has(cid)){ if(k<0) lc.push(jclone(c)); }                                // comments I added
+      else if(!jsame(bc.get(cid), c) && k>=0) lc[k] = jclone(c);                    // comments I edited
+    }
+    if(lc.length) l.comments = lc; else delete l.comments;
+  }
+  return { ...latest,
+    sections: jsame(base.sections, mine.sections) ? latest.sections : jclone(mine.sections),
+    items: [...added, ...out.filter(i=>!gone.has(i.id))] };
+}
+
+const ghApi = (path, opt={}) => fetch(`https://api.github.com/repos/${GH.owner}/${GH.repo}${path}`, { ...opt,
+  headers:{ Accept:'application/vnd.github+json', ...(gh.token?{Authorization:'Bearer '+gh.token}:{}), ...(opt.body?{'Content-Type':'application/json'}:{}), ...(opt.headers||{}) } });
+async function ghJson(path, opt){
+  const r = await ghApi(path, opt);
+  if(!r.ok){ const e = new Error('GitHub '+r.status); e.status = r.status; try{ e.detail = (await r.json()).message; }catch(_){} throw e; }
+  return r.json();
+}
+async function ghText(path){                      // raw file content, null when the file does not exist
+  const r = await ghApi(path, { headers:{ Accept:'application/vnd.github.raw+json' } });
+  if(r.status===404) return null;
+  if(!r.ok){ const e = new Error('GitHub '+r.status); e.status = r.status; throw e; }
+  return r.text();
+}
+const fileB64 = f => new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=rej; r.readAsDataURL(f); });
+const MAX_FILE = 95e6;                            // GitHub refuses files over 100 MB
+
+async function ghSave(){
+  if(!gh.on) return;
+  if(gh.busy){ gh.again = true; return; }
+  gh.busy = true; gh.err = ''; updateSync();
+  const rev = state.rev || 0;
+  try{
+    for(const p of Object.keys(pending)) if(pending[p].size > MAX_FILE){ toast(`${p.split('/').pop()} is over 100 MB: add it with GitHub Desktop instead`); delete pending[p]; }
+    for(let attempt=0; ; attempt++){
+      const head = (await ghJson(`/git/ref/heads/${GH.branch}`)).object.sha;
+      const baseTree = (await ghJson(`/git/commits/${head}`)).tree.sha;
+      const txt = await ghText(`/contents/board.json?ref=${head}`);
+      const latest = txt ? normalize(JSON.parse(txt)) : null;
+      const merged = latest ? mergeBoards(gh.base || latest, db, latest) : jclone(db);
+      const sent = Object.keys(pending);
+      const files = [{path:'board.json', text:JSON.stringify(merged)}, {path:'index.html', text:buildHtml(merged)}, ...sent.map(p=>({path:p, file:pending[p]}))];
+      const tree = [];
+      for(const f of files){
+        let sha;
+        if(f.file){
+          const c = gh.blobs[f.path];
+          if(c && c.file===f.file) sha = c.sha;
+          else { sha = (await ghJson('/git/blobs',{method:'POST', body:JSON.stringify({content:await fileB64(f.file), encoding:'base64'})})).sha; gh.blobs[f.path] = {file:f.file, sha}; }
+        } else sha = (await ghJson('/git/blobs',{method:'POST', body:JSON.stringify({content:f.text, encoding:'utf-8'})})).sha;
+        tree.push({path:f.path, mode:'100644', type:'blob', sha});
+      }
+      const t = await ghJson('/git/trees',{method:'POST', body:JSON.stringify({base_tree:baseTree, tree})});
+      const msg = 'Board: ' + (gh.msg || 'update') + (state.author ? ' — ' + state.author : '');
+      const c = await ghJson('/git/commits',{method:'POST', body:JSON.stringify({message:msg, tree:t.sha, parents:[head]})});
+      try{
+        await ghJson(`/git/refs/heads/${GH.branch}`,{method:'PATCH', body:JSON.stringify({sha:c.sha})});
+      }catch(e){
+        if((e.status===422 || e.status===409) && attempt < 5) continue;           // someone committed in between: merge again on top of theirs
+        throw e;
+      }
+      gh.base = jclone(merged);
+      sent.forEach(p => { delete pending[p]; delete gh.blobs[p]; });
+      if((state.rev || 0) === rev){ db = merged; state.dirty = false; render(); }
+      else gh.again = true;                                                          // edited while saving: one more round
+      gh.last = new Date(); gh.msg = '';
+      break;
+    }
+  }catch(e){
+    gh.err = !navigator.onLine ? 'Offline — will retry'
+      : (e.status===401 || e.status===403) ? 'GitHub refused the token — reconnect'
+      : e.status===404 ? 'Repository not found for this token'
+      : (e.detail || e.message || 'Save failed');
+    clearTimeout(gh.t); gh.t = setTimeout(ghSave, 30000);
+  }finally{
+    gh.busy = false; updateSync();
+    if(gh.again && !gh.err){ gh.again = false; ghSave(); }
+  }
+}
+
+/* Pull what the others saved. Never touches anything while you have unsaved changes. */
+async function ghPull(){
+  if(state.dirty || gh.busy) return;
+  try{
+    let txt = null;
+    if(gh.on){ const head = (await ghJson(`/git/ref/heads/${GH.branch}`)).object.sha; txt = await ghText(`/contents/board.json?ref=${head}`); }
+    else if(location.protocol.startsWith('http')){ const r = await fetch('board.json?t='+Date.now(), {cache:'no-store'}); txt = r.ok ? await r.text() : null; }
+    if(!txt || state.dirty || gh.busy) return;
+    const d = normalize(JSON.parse(txt));
+    if(gh.base && jsame(d, gh.base)) return;
+    db = d; gh.base = jclone(d); render();
+  }catch(e){
+    if(gh.on && (e.status===401 || e.status===403)){ gh.err = 'GitHub refused the token — reconnect'; updateSync(); }
+  }
+}
+
+function openGh(){
+  $('#ghTok').value = ''; $('#ghMsg').textContent = '';
+  $('#ghOff').style.display = gh.on ? '' : 'none';
+  $('#ghbox').classList.add('open'); setTimeout(()=>$('#ghTok').focus(), 50);
+}
+function closeGh(){ $('#ghbox').classList.remove('open'); }
+async function ghConnect(e){
+  e.preventDefault();
+  const tok = $('#ghTok').value.trim(); if(!tok) return;
+  const msg = $('#ghMsg'); msg.textContent = 'Checking…';
+  const prev = gh.token; gh.token = tok;
+  try{
+    const j = await ghJson('');
+    if(j.permissions && j.permissions.push === false){ const er = new Error('read-only'); er.status = 'ro'; throw er; }
+    try{ localStorage.setItem('mh-gh-token', tok); }catch(_){}
+    gh.on = true; gh.err = ''; closeGh(); updateSync();
+    toast('Connected — everything you add now saves to GitHub');
+    if(state.dirty) ghSave(); else ghPull();
+  }catch(err){
+    gh.token = prev;
+    msg.textContent = err.status==='ro' ? 'This token can read but not write. Give it “Contents: Read and write”.'
+      : err.status===401 ? 'GitHub does not accept this token.'
+      : err.status===404 ? `This token cannot see ${GH.owner}/${GH.repo}. Select that repository when you create it.`
+      : 'Could not reach GitHub: ' + (err.message || '');
+  }
+}
+function ghOff(){
+  try{ localStorage.removeItem('mh-gh-token'); }catch(_){}
+  gh.token = null; gh.on = false; gh.err = ''; closeGh(); updateSync(); toast('Disconnected from GitHub');
+}
+/* GH-SYNC-END */
 
 /* ---------- Editor ---------- */
 function fillCats(sid, cid){
@@ -925,6 +1770,7 @@ function submitEditor(e){
   if(state.editing!=null){
     const i=db.items.find(x=>x.id===state.editing);
     if(!url && i.platform && i.section==='refs') delete data.platform; // keep original source label
+    if(i.tool) data.mediaType = 'tool';
     Object.assign(i,data); Object.keys(i).forEach(k=>i[k]===undefined&&delete i[k]);
     closeEditor(); render(); if(state.open>=0) renderDetail(); changed('Saved');
   } else {
@@ -984,6 +1830,7 @@ $('#detail').addEventListener('submit', e=>{ if(e.target.id==='cform'){ e.preven
 $('#prev').addEventListener('click', ()=>step(-1));
 $('#next').addEventListener('click', ()=>step(1));
 document.addEventListener('keydown', e=>{
+  if($('#ghbox').classList.contains('open')){ if(e.key==='Escape') closeGh(); return; }
   if($('#editor').classList.contains('open')){ if(e.key==='Escape') closeEditor(); return; }
   if(state.open<0) return;
   if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){
@@ -1023,14 +1870,18 @@ $('#form').addEventListener('submit', submitEditor);
 /* Drag files anywhere on the page */
 let dragDepth = 0;
 const hasFiles = e => [...(e.dataTransfer?.types||[])].includes('Files');
-const blocked = () => $('#editor').classList.contains('open') || state.open>=0;
+const blocked = () => $('#editor').classList.contains('open') || $('#ghbox').classList.contains('open') || state.open>=0;
 document.addEventListener('dragenter', e=>{ if(!hasFiles(e)||blocked()) return; e.preventDefault(); dragDepth++; $('#dzT').textContent='Drop to add to '+dropTargetLabel(); $('#dzS').textContent=S(state.sec).label+' · videos & images'; $('#dropzone').classList.add('on'); });
 document.addEventListener('dragover', e=>{ if(hasFiles(e)) e.preventDefault(); });
 document.addEventListener('dragleave', e=>{ if(!hasFiles(e)||blocked()) return; if(--dragDepth<=0){ dragDepth=0; $('#dropzone').classList.remove('on'); } });
 document.addEventListener('drop', e=>{ if(!hasFiles(e)) return; e.preventDefault(); if(blocked()) return; dragDepth=0; $('#dropzone').classList.remove('on'); addFiles(e.dataTransfer.files); });
 
 /* Saving / import / export */
-if(!canConnect) $('#connectBtn').style.display='none';
+if(!canConnect || location.protocol.startsWith('http')) $('#connectBtn').style.display='none';
+$('#ghBtn').addEventListener('click', openGh);
+$('#ghform').addEventListener('submit', ghConnect);
+$('#ghOff').addEventListener('click', ghOff);
+$('#ghbox').addEventListener('click', e=>{ if(e.target.id==='ghbox' || e.target.closest('[data-close]')) closeGh(); });
 $('#connectBtn').addEventListener('click', connect);
 $('#dlHtml').addEventListener('click', ()=>{
   download('index.html', buildHtml(), 'text/html');
@@ -1050,10 +1901,11 @@ $('#impFile').addEventListener('change', e=>{
 });
 window.addEventListener('beforeunload', e=>{ if(state.dirty && !dir){ e.preventDefault(); e.returnValue=''; } });
 
-/* On GitHub Pages: a board.json next to the page replaces the embedded data */
-if(location.protocol.startsWith('http')){
-  fetch('board.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{ if(d){ db=normalize(d); render(); } }).catch(()=>{});
-}
+/* On the web, board.json (the shared data) replaces the snapshot embedded in this page, and is re-read when you come back to the tab */
+gh.base = jclone(db);
+ghPull();
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) ghPull(); });
+setInterval(()=>{ if(!document.hidden) ghPull(); }, 90000);
 
 updateSync();
 render();
