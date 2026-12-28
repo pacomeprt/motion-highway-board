@@ -704,13 +704,13 @@ const BG = (function(){
   // ===== parameters =====
   const PARAMS = [
     { g:'Mask', open:true, items:[
-      { id:'mw',   l:'Width (cells)',          min:0, max:13,  step:.5,  v:3.5 },
-      { id:'mh',   l:'Height (cells)',         min:0, max:7.5, step:.5,  v:3 },
-      { id:'mdyn', l:'Elasticity (± cells)',   min:0, max:4,   step:.5,  v:2.5 },
+      { id:'mw',   l:'Width (cells)',          min:0, max:13,  step:.5,  v:1.5 },
+      { id:'mh',   l:'Height (cells)',         min:0, max:7.5, step:.5,  v:1.5 },
+      { id:'mdyn', l:'Elasticity (± cells)',   min:0, max:4,   step:.5,  v:1.5 },
       { id:'cube', l:'Cube size', t:'s', opts:[[P,'Small · ½ cell'],[B,'Large · 1 cell']], v:P },
       { id:'snap', l:'Snap to grid', t:'c', v:true },
       { id:'follow', l:'Follow cursor (no click)', t:'c', v:true },
-      { id:'ui',   l:'Show handle', t:'c', v:true }
+      { id:'ui',   l:'Show handle', t:'c', v:false }
     ]},
     { g:'Edge', items:[
       { id:'fr',    l:'Reach (cubes)',         min:0, max:5,  step:.5,  v:0 },
@@ -725,21 +725,21 @@ const BG = (function(){
       { id:'acurve', l:'Curve (2 soft · 4 snappy)', min:1, max:5,  step:.1,  v:2.2 }
     ]},
     { g:'Pattern', items:[
-      { id:'mode', l:'Motion', t:'s', opts:[['rings','Rings · clockwise'],['snake','Snake']], v:'rings' },
-      { id:'pal',  l:'Palette', t:'s', opts:[['brand','Motion Highway'],['grey','Greys'],['orig','Original · green core']], v:'brand' },
+      { id:'mode', l:'Motion', t:'s', opts:[['rings','Rings · clockwise'],['snake','Snake']], v:'snake' },
+      { id:'pal',  l:'Palette', t:'s', opts:[['brand','Motion Highway'],['grey','Greys'],['orig','Original · green core']], v:'grey' },
       { id:'tint', l:'Orange / yellow share', min:0, max:1, step:.05, v:.3 },
       { id:'navy', l:'Ink frequency',         min:0, max:1, step:.05, v:.15 },
       { id:'vari', l:'Variety',               min:0, max:1, step:.05, v:.6 },
-      { id:'idle', l:'Idle speed',            min:0, max:1, step:.01, v:.04 },
+      { id:'idle', l:'Idle speed',            min:0, max:1, step:.01, v:.22 },
       { id:'vref', l:'Cursor speed for 100% (px/s)', min:100, max:3000, step:50, v:800 },
       { id:'uspd', l:'Snake speed (cells/s)', min:0, max:12, step:.1, v:2 },
-      { id:'ufl',  l:'Smoothness',            min:0, max:1, step:.05, v:.6 },
-      { id:'spd',  l:'Ring speed (steps/s)',  min:0, max:3, step:.05, v:.4 },
+      { id:'ufl',  l:'Smoothness',            min:0, max:1, step:.05, v:.35 },
+      { id:'spd',  l:'Ring speed (steps/s)',  min:0, max:3, step:.05, v:.8 },
       { id:'inc',  l:'Ring offset',           min:0, max:1, step:.05, v:.25 }
     ]},
     { g:'Background', items:[
-      { id:'bgspd', l:'Speed (cells/s)', min:0, max:1, step:.01, v:.02 },
-      { id:'bgfl',  l:'Smoothness',      min:0, max:1, step:.05, v:.8 }
+      { id:'bgspd', l:'Speed (cells/s)', min:0, max:1, step:.01, v:.04 },
+      { id:'bgfl',  l:'Smoothness',      min:0, max:1, step:.05, v:.5 }
     ]}
   ];
   const V = {};
@@ -1208,7 +1208,7 @@ const BG = (function(){
     else if(a === 'center'){ S.tx = W/2; S.ty = H/2; }
     else if(a === 'shuffle'){ SEED++; rebuildUnder(); }
     else if(a === 'rec') toggleRec(b);
-    else if(a === 'reset'){ defaults(); S.showUI = true; rebuildUnder(); syncPanel(); }
+    else if(a === 'reset'){ defaults(); S.showUI = V.ui; rebuildUnder(); syncPanel(); }
     else if(a === 'copy'){
       const txt = JSON.stringify(V);
       try{ navigator.clipboard.writeText(txt).then(()=>toast('Settings copied'), ()=>prompt('Copy these settings', txt)); }catch(err){ prompt('Copy these settings', txt); }
@@ -1487,7 +1487,7 @@ function changed(msg){
   state.dirty = true; state.rev = (state.rev || 0) + 1; updateSync();
   if(msg){ gh.msg = msg; toast(msg + (dir || gh.on || !canConnect ? '' : ' — not saved yet')); }
   if(dir){ clearTimeout(saveT); saveT = setTimeout(saveToFolder, 500); }
-  else if(gh.on){ clearTimeout(gh.t); gh.t = setTimeout(ghSave, 2500); }
+  else if(gh.on){ clearTimeout(gh.t); gh.t = setTimeout(ghSave, 1200); }
 }
 async function saveToFolder(){
   if(!dir) return;
@@ -1527,7 +1527,7 @@ function download(name, text, type){
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
-function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on'),2600); }
+function toast(t, ms=2600){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on'),ms); }
 
 /* GH-SYNC-START */
 /* ---------- Shared saving through the GitHub API (no server) ----------
@@ -1632,9 +1632,10 @@ async function ghSave(){
     }
   }catch(e){
     gh.err = !navigator.onLine ? 'Offline — will retry'
-      : (e.status===401 || e.status===403) ? 'GitHub refused the token — reconnect'
-      : e.status===404 ? 'Repository not found for this token'
+      : (e.status===401 || e.status===403) ? 'GitHub refused the save' + (e.detail ? ' (' + e.detail + ')' : '') + ' — reconnect with a token that has Contents: Read and write'
+      : e.status===404 ? 'Repository not found for this token — select it when creating the token'
       : (e.detail || e.message || 'Save failed');
+    toast('Not saved: ' + gh.err, 9000);
     clearTimeout(gh.t); gh.t = setTimeout(ghSave, 30000);
   }finally{
     gh.busy = false; updateSync();
@@ -1672,13 +1673,16 @@ async function ghConnect(e){
   try{
     const j = await ghJson('');
     if(j.permissions && j.permissions.push === false){ const er = new Error('read-only'); er.status = 'ro'; throw er; }
+    const head = (await ghJson(`/git/ref/heads/${GH.branch}`)).object.sha;           // harmless write test: point the branch at where it already is
+    try{ await ghJson(`/git/refs/heads/${GH.branch}`, {method:'PATCH', body:JSON.stringify({sha:head})}); }
+    catch(pe){ if(pe.status===401 || pe.status===403 || pe.status===404){ const er = new Error('read-only'); er.status = 'ro'; er.detail = pe.detail; throw er; } }
     try{ localStorage.setItem('mh-gh-token', tok); }catch(_){}
     gh.on = true; gh.err = ''; closeGh(); updateSync();
     toast('Connected — everything you add now saves to GitHub');
     if(state.dirty) ghSave(); else ghPull();
   }catch(err){
     gh.token = prev;
-    msg.textContent = err.status==='ro' ? 'This token can read but not write. Give it “Contents: Read and write”.'
+    msg.textContent = err.status==='ro' ? 'This token can read but not write' + (err.detail ? ' (' + err.detail + ')' : '') + '. Create it with “Only select repositories” (this one) and Contents: Read and write.'
       : err.status===401 ? 'GitHub does not accept this token.'
       : err.status===404 ? `This token cannot see ${GH.owner}/${GH.repo}. Select that repository when you create it.`
       : 'Could not reach GitHub: ' + (err.message || '');
@@ -1904,7 +1908,7 @@ window.addEventListener('beforeunload', e=>{ if(state.dirty && !dir){ e.preventD
 /* On the web, board.json (the shared data) replaces the snapshot embedded in this page, and is re-read when you come back to the tab */
 gh.base = jclone(db);
 ghPull();
-document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) ghPull(); });
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) ghPull(); else if(gh.on && state.dirty && !gh.busy){ clearTimeout(gh.t); ghSave(); } });
 setInterval(()=>{ if(!document.hidden) ghPull(); }, 90000);
 
 updateSync();
