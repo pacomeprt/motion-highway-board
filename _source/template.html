@@ -11,8 +11,8 @@
 @font-face{font-family:"Space Mono";src:url(data:font/woff;base64,__FONT_MONO__) format("woff");font-weight:400;font-display:block}
 
 :root{
-  --cream:#FAFAF7; --cream-2:#F1F1EC; --ink:#111110; --ink-2:#3a3a37; --mute:#8d8d87;
-  --line:#E4E4DE; --line-2:#D2D2CB; --chip:#F0F0EB; --hover:#F4F4F0;
+  --cream:#F8F7F3; --cream-2:#F0EEE8; --ink:#171722; --ink-2:#343446; --mute:#8d8d87;
+  --line:#E4E3DC; --line-2:#D2D1C9; --chip:#EFEDE6; --hover:#F3F1EC;
   --r1:#B8302E; --r2:#E2522E; --r3:#EA6A3A; --r4:#EF8A3E; --r5:#FFAF00;
   --side:268px; --bar:44px; --rad:4px;
   --display:"ALT Mistral","Inter",sans-serif;
@@ -20,8 +20,8 @@
   --mono:"Space Mono",ui-monospace,monospace;
 }
 html[data-theme="dark"]{
-  --cream:#121211; --cream-2:#1C1C1A; --ink:#F2F2EE; --ink-2:#C9C9C3; --mute:#7c7c76;
-  --line:#2A2A27; --line-2:#3A3A36; --chip:#1E1E1C; --hover:#181817;
+  --cream:#171722; --cream-2:#1F1F2C; --ink:#F8F7F3; --ink-2:#C9C9D3; --mute:#7f7f90;
+  --line:#2A2A3A; --line-2:#343446; --chip:#212130; --hover:#1B1B28;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--cream);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased;transition:background .2s,color .2s}
@@ -105,7 +105,10 @@ button{cursor:pointer;background:none;border:0}
 .card{position:relative;display:flex;flex-direction:column;text-align:left;cursor:pointer;outline:none;padding:12px 16px 16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);transition:background .2s}
 .card:hover,.card:focus-visible{background:var(--hover)}
 .card-h{display:flex;align-items:center;justify-content:space-between;gap:8px;height:22px}
-.card-h .k{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px}
+.sq{display:inline-block;width:10px;height:10px;flex:none;background:var(--c,var(--line-2))}
+.card-h{justify-content:flex-start;gap:8px}
+.card-h .k{background:var(--c,var(--line-2));color:#171722;padding:4px 8px;border-radius:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;line-height:1.2;max-width:100%}
+.subbar button .sq{margin-right:8px;vertical-align:-1px}
 .thumb{position:relative;aspect-ratio:4/3;margin:14px 6px 18px;overflow:hidden;background:var(--cream-2)}
 .thumb img,.thumb video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
 .thumb video.hov{opacity:0;transition:opacity .25s}
@@ -143,7 +146,7 @@ button{cursor:pointer;background:none;border:0}
 .band .h{position:absolute;left:0;right:0;height:1px;background:rgba(0,0,0,.14)}
 
 /* ---------- Detail ---------- */
-.overlay{position:fixed;inset:0;background:rgba(17,17,16,.5);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:32px;z-index:20}
+.overlay{position:fixed;inset:0;background:rgba(23,23,34,.5);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:32px;z-index:20}
 .overlay.open{display:flex;animation:fade .2s ease}
 @keyframes fade{from{opacity:0}}
 @keyframes up{from{opacity:0;transform:translateY(14px)}}
@@ -485,6 +488,20 @@ const S = sid => db.sections[sid];
 const catOf = (sid,cid) => S(sid)?.cats.find(c=>c.id===cid);
 const subOf = (sid,cid,sbid) => catOf(sid,cid)?.subs.find(s=>s.id===sbid);
 const catLabel = i => catOf(i.section,i.cat)?.label || 'Unsorted';
+/* Type colours = mid-tones (300) of the "Full Spectre" palette (Figma). Key: "cat" or "cat/sub". */
+const TYPEC = {
+  'motion/creative':'#FF8E61', 'motion/brand':'#FEC63A', 'motion/socials':'#87C6FD', 'motion/interaction':'#6CD2A7', 'motion':'#FFB060',
+  'logo':'#FF94A4', 'typo':'#DB9BEE', 'typo/one':'#DB9BEE', 'typo/two':'#FF92DC', 'typo/visual':'#FF9D94',
+  'sonic':'#A1A1AA', 'uiux':'#A0A0B4'
+};
+const TYPEC_POOL = ['#FF8E61','#FEC63A','#87C6FD','#6CD2A7','#FF94A4','#DB9BEE','#FF92DC','#FFB060','#FF9D94'];
+function typeColor(cat, sub){
+  const k = sub ? cat+'/'+sub : cat;
+  if(TYPEC[k]) return TYPEC[k];
+  let h = 0; for(const ch of k) h = (h*31 + ch.charCodeAt(0)) >>> 0;
+  return TYPEC_POOL[h % TYPEC_POOL.length];
+}
+const sq = (cat, sub, label) => `<span class="sq" style="--c:${typeColor(cat,sub)}"${label?` title="${esc(label)}" role="img" aria-label="${esc(label)}"`:''}></span>`;
 const pathLabel = i => { const s = subOf(i.section,i.cat,i.sub); return catLabel(i) + (s ? ' / '+s.label : ''); };
 /* Ids are timestamps, so two people adding things at the same moment can never collide */
 let lastId = 0;
@@ -542,10 +559,10 @@ function renderNav(){
     h += '<li class="sep"></li>';
     sec.cats.forEach(c=>{
       const key = `${sid}|${c.id}`, open = expanded.has(key), has = c.subs.length>0;
-      const lead = has ? `<button class="tg" data-tg="${key}" aria-expanded="${open}" aria-label="${open?'Collapse':'Expand'} ${esc(c.label)}">${ic(open?'chevD':'chevR')}</button>` : blank;
+      const lead = has ? `<button class="tg" data-tg="${key}" aria-expanded="${open}" aria-label="${open?'Collapse':'Expand'} ${esc(c.label)}">${ic(open?'chevD':'chevR')}</button>` : `<span class="tg">${sq(c.id)}</span>`;
       const inside = has && !open && state.sec===sid && state.cat===c.id && state.sub;
       h += row(inside?'has-on':'', `${sid}|${c.id}|`, c.label, items.filter(i=>i.cat===c.id).length, `${sid}|${c.id}|`, lead);
-      if(open) c.subs.forEach(s=>{ h += row('sub', `${sid}|${c.id}|${s.id}`, s.label, items.filter(i=>i.cat===c.id&&i.sub===s.id).length, `${sid}|${c.id}|${s.id}`, `<span class="tg">${ic('minus')}</span>`); });
+      if(open) c.subs.forEach(s=>{ h += row('sub', `${sid}|${c.id}|${s.id}`, s.label, items.filter(i=>i.cat===c.id&&i.sub===s.id).length, `${sid}|${c.id}|${s.id}`, `<span class="tg">${sq(c.id,s.id)}</span>`); });
     });
     h += `</ul><button class="addcat" data-addcat="${sid}">${ic('plus')}New category</button></div>`;
     return h;
@@ -563,7 +580,7 @@ function renderHead(list){
     sb.hidden = false;
     const n = id => db.items.filter(i=>i.section===state.sec&&i.cat===c.id&&(id==null||i.sub===id)).length;
     sb.innerHTML = `<button data-go="${state.sec}|${c.id}|" class="${!state.sub?'on':''}">All ${pad(n(null))}</button>` +
-      c.subs.map(x=>`<button data-go="${state.sec}|${c.id}|${x.id}" class="${state.sub===x.id?'on':''}">${esc(x.label)} ${pad(n(x.id))}</button>`).join('') +
+      c.subs.map(x=>`<button data-go="${state.sec}|${c.id}|${x.id}" class="${state.sub===x.id?'on':''}">${sq(c.id,x.id)}${esc(x.label)} ${pad(n(x.id))}</button>`).join('') +
       `<button class="plus" data-addsub="${state.sec}|${c.id}">${ic('plus')}Subcategory</button>`;
   } else sb.hidden = true;
 }
@@ -592,7 +609,7 @@ function renderGrid(){
     const playable = p.embed || !!i.media || !!i.tool;
     const sub = [nc?`<span class="ccount">${nc} comment${nc>1?'s':''}</span>`:'', i.author?esc(i.author):'', (i.section==='refs'&&!i.url)?'<span class="miss">link missing</span>':''].filter(Boolean).join(' · ');
     return `<div class="card" tabindex="0" data-id="${i.id}">
-      <div class="card-h"><span class="k mono">${esc(catLabel(i))}</span></div>
+      <div class="card-h" title="${esc(pathLabel(i))}"><span class="k mono" style="--c:${typeColor(i.cat,i.sub)}">${esc(subOf(i.section,i.cat,i.sub)?.label || catLabel(i))}</span></div>
       <div class="thumb">${thumbHTML(i)}${playable?`<span class="play">${ic('play')}</span>`:''}</div>
       <div class="meta"><span class="t">${esc(i.title||'Untitled')}</span><div class="sub-l mono">${sub}</div></div>
     </div>`;
@@ -667,7 +684,7 @@ const BG = (function(){
 
   // ===== palettes (Motion Highway flame accents on warm greys) =====
   const ACC  = { a1:'#FFAF00', a2:'#EF8A3E', a3:'#E2522E' };
-  const INK  = '#111110';
+  const INK  = '#171722';
   const PALS = {
     brand:{ L:'#EAE8E1', M:'#DADAD2', D:'#ABABA2', B:'#ABABA2', K:'#C4C4BE', G:ACC.a2, Y:ACC.a1, N:INK, ...ACC },
     grey: { L:'#EAE8E1', M:'#DADAD2', D:'#ABABA2', B:'#928E86', G:'#ABABA2', K:'#C4C4BE', Y:'#F4F2EC', N:'#928E86', a1:'#DADAD2', a2:'#C4C4BE', a3:'#ABABA2' },
@@ -1136,7 +1153,7 @@ const BG = (function(){
     if(S.showUI){
       if(hw > .5 && hh > .5){ ctx.setLineDash([8,8]); ctx.strokeStyle = 'rgba(226,82,46,.75)'; ctx.lineWidth = 2; ctx.strokeRect(S.mx-hw, S.my-hh, 2*hw, 2*hh); ctx.setLineDash([]); }
       ctx.beginPath(); ctx.arc(S.tx, S.ty, 9, 0, 7);
-      ctx.fillStyle = '#FAFAF7'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#111110'; ctx.stroke();
+      ctx.fillStyle = '#F8F7F3'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#171722'; ctx.stroke();
     }
   }
 
@@ -1573,7 +1590,7 @@ function mergeBoards(base, mine, latest){
     items: [...added, ...out.filter(i=>!gone.has(i.id))] };
 }
 
-const ghApi = (path, opt={}) => fetch(`https://api.github.com/repos/${GH.owner}/${GH.repo}${path}`, { ...opt,
+const ghApi = (path, opt={}) => fetch(`https://api.github.com/repos/${GH.owner}/${GH.repo}${path}`, { cache:'no-store', ...opt,
   headers:{ Accept:'application/vnd.github+json', ...(gh.token?{Authorization:'Bearer '+gh.token}:{}), ...(opt.body?{'Content-Type':'application/json'}:{}), ...(opt.headers||{}) } });
 async function ghJson(path, opt){
   const r = await ghApi(path, opt);
