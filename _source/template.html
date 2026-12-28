@@ -106,8 +106,20 @@ button{cursor:pointer;background:none;border:0}
 .card:hover,.card:focus-visible{background:var(--hover)}
 .card-h{display:flex;align-items:center;justify-content:space-between;gap:8px;height:22px}
 .sq{display:inline-block;width:10px;height:10px;flex:none;background:var(--c,var(--line-2))}
-.card-h{justify-content:flex-start;gap:8px}
-.card-h .k{background:var(--c,var(--line-2));color:#171722;padding:4px 8px;border-radius:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;line-height:1.2;max-width:100%}
+.card-h{justify-content:flex-start;gap:6px;overflow:hidden}
+.card-h .k{min-width:0;flex:0 1 auto}
+.card-h .sq{width:10px;height:10px}
+.trails{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.trail{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.trail .tt{color:var(--mute)}
+.trail .ic{color:var(--mute);flex:none}
+.trail .tchip{padding:5px 9px;border-radius:2px;font-size:10px;line-height:1.2;color:#171722;background:var(--c)}
+.also{display:flex;flex-wrap:wrap;gap:6px}
+.also button{display:inline-flex;align-items:center;height:26px;padding:0 10px;border:1px solid var(--line-2);border-radius:13px;font-size:12px;color:var(--ink-2)}
+.also button:hover{border-color:var(--ink)}
+.also button.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.also button .sq{margin-right:7px}
+.tchip,.card-h .k{background:var(--c,var(--line-2));color:#171722;padding:4px 8px;border-radius:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;line-height:1.2;max-width:100%}
 .subbar button .sq{margin-right:8px;vertical-align:-1px}
 .thumb{position:relative;aspect-ratio:4/3;margin:14px 6px 18px;overflow:hidden;background:var(--cream-2)}
 .thumb img,.thumb video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
@@ -376,6 +388,10 @@ input.rg:hover::-moz-range-thumb,input.rg:focus-visible::-moz-range-thumb{backgr
       <div class="field"><label class="mono" for="fSub">Subcategory</label><select id="fSub"></select></div>
     </div>
     <div class="field">
+      <label class="mono">Also in <span style="color:var(--mute)">· optional, pick as many as you like</span></label>
+      <div class="also" id="fMore"></div>
+    </div>
+    <div class="field">
       <label class="mono" for="fTitle">Title</label>
       <input id="fTitle" placeholder="e.g. Two-line reveal v3">
     </div>
@@ -443,6 +459,7 @@ const uid = () => Math.random().toString(36).slice(2,8);
 const ICON = {"chevR": [12, 20], "chevD": [20, 12], "minus": [20, 4], "plus": [20, 20], "close": [22, 22], "arrL": [28, 20], "arrR": [28, 20], "sun": [28, 28], "moon": [28, 28], "play": [12, 20], "dots": [20, 4]};
 const ic = (n,k=.5) => `<svg class="ic" width="${ICON[n][0]*k}" height="${ICON[n][1]*k}" viewBox="0 0 ${ICON[n][0]} ${ICON[n][1]}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const SECS = ['refs','wip'];
+const SONIC_SUBS = [{id:'branding',label:'Sonic branding'},{id:'design',label:'Sound design'},{id:'interactions',label:'Interactions'}];
 
 function defaultSections(){
   return {
@@ -450,14 +467,14 @@ function defaultSections(){
       {id:'logo',label:'Logo animation',subs:[]},
       {id:'typo',label:'Typo animation',subs:[]},
       {id:'motion',label:'Motion references',subs:[{id:'creative',label:'Creative / Experimental'},{id:'brand',label:'Brand motion'},{id:'socials',label:'Socials'}]},
-      {id:'sonic',label:'Sonic branding',subs:[]},
+      {id:'sonic',label:'Sound',subs:SONIC_SUBS.map(s=>({...s}))},
       {id:'uiux',label:'UI / UX',subs:[]},
     ]},
     wip:{label:'WIP / Explorations', cats:[
       {id:'typo',label:'Typography',subs:[{id:'one',label:'Single line'},{id:'two',label:'Two lines'},{id:'visual',label:'Type + visuals'}]},
       {id:'logo',label:'Logo',subs:[]},
       {id:'motion',label:'Motion',subs:[{id:'interaction',label:'Interaction'}]},
-      {id:'sonic',label:'Sonic branding',subs:[]},
+      {id:'sonic',label:'Sound',subs:SONIC_SUBS.map(s=>({...s}))},
       {id:'uiux',label:'UI / UX',subs:[]},
     ]},
   };
@@ -465,6 +482,8 @@ function defaultSections(){
 function normalize(d){
   if(Array.isArray(d)) d = {items:d};
   d.sections = d.sections || defaultSections();
+  for(const sid of SECS){ const c = d.sections[sid]?.cats?.find(x=>x.id==='sonic');            // older boards: Sonic branding -> Sound / (3 types)
+    if(c && !c.subs.length && c.label==='Sonic branding'){ c.label='Sound'; c.subs = SONIC_SUBS.map(s=>({...s})); } }
   d.items = (d.items||[]).map(i=>{
     i = {...i};
     if(!i.section) i.section = 'refs';
@@ -492,7 +511,7 @@ const catLabel = i => catOf(i.section,i.cat)?.label || 'Unsorted';
 const TYPEC = {
   'motion/creative':'#FF8E61', 'motion/brand':'#FEC63A', 'motion/socials':'#87C6FD', 'motion/interaction':'#6CD2A7', 'motion':'#FFB060',
   'logo':'#FF94A4', 'typo':'#DB9BEE', 'typo/one':'#DB9BEE', 'typo/two':'#FF92DC', 'typo/visual':'#FF9D94',
-  'sonic':'#A1A1AA', 'uiux':'#A0A0B4'
+  'sonic':'#A1A1AA', 'sonic/branding':'#6CD2A7', 'sonic/design':'#44BA82', 'sonic/interactions':'#FEC63A', 'uiux':'#A0A0B4'
 };
 const TYPEC_POOL = ['#FF8E61','#FEC63A','#87C6FD','#6CD2A7','#FF94A4','#DB9BEE','#FF92DC','#FFB060','#FF9D94'];
 function typeColor(cat, sub){
@@ -502,6 +521,11 @@ function typeColor(cat, sub){
   return TYPEC_POOL[h % TYPEC_POOL.length];
 }
 const sq = (cat, sub, label) => `<span class="sq" style="--c:${typeColor(cat,sub)}"${label?` title="${esc(label)}" role="img" aria-label="${esc(label)}"`:''}></span>`;
+/* An item has one main place (cat/sub) and optional extra places i.more = [{cat,sub}] */
+const placements = i => [{cat:i.cat, sub:i.sub||null}, ...(i.more||[])].filter(p=>p.cat);
+const inPlace = (i,cat,sub) => placements(i).some(p => p.cat===cat && (!sub || p.sub===sub));
+const placeLabel = (sid,p) => subOf(sid,p.cat,p.sub)?.label || catOf(sid,p.cat)?.label || 'Unsorted';
+const placePath = (sid,p) => (catOf(sid,p.cat)?.label||'Unsorted') + (subOf(sid,p.cat,p.sub) ? ' / '+subOf(sid,p.cat,p.sub).label : '');
 const pathLabel = i => { const s = subOf(i.section,i.cat,i.sub); return catLabel(i) + (s ? ' / '+s.label : ''); };
 /* Ids are timestamps, so two people adding things at the same moment can never collide */
 let lastId = 0;
@@ -539,9 +563,8 @@ const platformOf = i => i.platform || parse(i.url).platform || (i.media ? MKL[mk
 function filtered(){
   const q = state.q.toLowerCase();
   return db.items.filter(i => i.section===state.sec &&
-    (state.cat==='all' || i.cat===state.cat) &&
-    (!state.sub || i.sub===state.sub) &&
-    (!q || [i.title,i.notes,i.url,i.author,platformOf(i),pathLabel(i),(i.comments||[]).map(c=>c.text).join(' ')].join(' ').toLowerCase().includes(q)));
+    (state.cat==='all' || inPlace(i,state.cat,state.sub)) &&
+    (!q || [i.title,i.notes,i.url,i.author,platformOf(i),placements(i).map(p=>placePath(i.section,p)).join(' '),(i.comments||[]).map(c=>c.text).join(' ')].join(' ').toLowerCase().includes(q)));
 }
 
 /* ---------- Sidebar ---------- */
@@ -561,8 +584,8 @@ function renderNav(){
       const key = `${sid}|${c.id}`, open = expanded.has(key), has = c.subs.length>0;
       const lead = has ? `<button class="tg" data-tg="${key}" aria-expanded="${open}" aria-label="${open?'Collapse':'Expand'} ${esc(c.label)}">${ic(open?'chevD':'chevR')}</button>` : `<span class="tg">${sq(c.id)}</span>`;
       const inside = has && !open && state.sec===sid && state.cat===c.id && state.sub;
-      h += row(inside?'has-on':'', `${sid}|${c.id}|`, c.label, items.filter(i=>i.cat===c.id).length, `${sid}|${c.id}|`, lead);
-      if(open) c.subs.forEach(s=>{ h += row('sub', `${sid}|${c.id}|${s.id}`, s.label, items.filter(i=>i.cat===c.id&&i.sub===s.id).length, `${sid}|${c.id}|${s.id}`, `<span class="tg">${sq(c.id,s.id)}</span>`); });
+      h += row(inside?'has-on':'', `${sid}|${c.id}|`, c.label, items.filter(i=>inPlace(i,c.id)).length, `${sid}|${c.id}|`, lead);
+      if(open) c.subs.forEach(s=>{ h += row('sub', `${sid}|${c.id}|${s.id}`, s.label, items.filter(i=>inPlace(i,c.id,s.id)).length, `${sid}|${c.id}|${s.id}`, `<span class="tg">${sq(c.id,s.id)}</span>`); });
     });
     h += `</ul><button class="addcat" data-addcat="${sid}">${ic('plus')}New category</button></div>`;
     return h;
@@ -578,7 +601,7 @@ function renderHead(list){
   const sb = $('#subbar');
   if(c){
     sb.hidden = false;
-    const n = id => db.items.filter(i=>i.section===state.sec&&i.cat===c.id&&(id==null||i.sub===id)).length;
+    const n = id => db.items.filter(i=>i.section===state.sec&&inPlace(i,c.id,id)).length;
     sb.innerHTML = `<button data-go="${state.sec}|${c.id}|" class="${!state.sub?'on':''}">All ${pad(n(null))}</button>` +
       c.subs.map(x=>`<button data-go="${state.sec}|${c.id}|${x.id}" class="${state.sub===x.id?'on':''}">${sq(c.id,x.id)}${esc(x.label)} ${pad(n(x.id))}</button>`).join('') +
       `<button class="plus" data-addsub="${state.sec}|${c.id}">${ic('plus')}Subcategory</button>`;
@@ -596,6 +619,13 @@ function thumbHTML(i){
   return `<div class="ph"><span class="mono">${esc(platformOf(i))}</span><b>${esc(i.title||'Untitled')}</b></div>`;
 }
 
+function trailHTML(i){
+  const ps = placements(i), arrow = ic('chevR'), sec = S(i.section).label;
+  const one = p => { const c = catOf(i.section,p.cat), s = subOf(i.section,p.cat,p.sub);
+    return (s ? `<span class="tt mono">${esc(c.label)}</span>${arrow}` : '') + `<span class="tchip mono" style="--c:${typeColor(p.cat,p.sub)}">${esc(placeLabel(i.section,p))}</span>`; };
+  if(!ps.length) return `<div class="trails"><div class="trail"><span class="tt mono">${esc(sec)}</span>${arrow}<span class="tchip mono">Unsorted</span></div></div>`;
+  return '<div class="trails">' + ps.map((p,n)=>`<div class="trail">${n?ic('plus'):`<span class="tt mono">${esc(sec)}</span>${arrow}`}${one(p)}</div>`).join('') + '</div>';
+}
 function renderGrid(){
   const list = filtered();
   renderHead(list);
@@ -609,7 +639,7 @@ function renderGrid(){
     const playable = p.embed || !!i.media || !!i.tool;
     const sub = [nc?`<span class="ccount">${nc} comment${nc>1?'s':''}</span>`:'', i.author?esc(i.author):'', (i.section==='refs'&&!i.url)?'<span class="miss">link missing</span>':''].filter(Boolean).join(' · ');
     return `<div class="card" tabindex="0" data-id="${i.id}">
-      <div class="card-h" title="${esc(pathLabel(i))}"><span class="k mono" style="--c:${typeColor(i.cat,i.sub)}">${esc(subOf(i.section,i.cat,i.sub)?.label || catLabel(i))}</span></div>
+      <div class="card-h" title="${esc(placements(i).map(p=>placePath(i.section,p)).join('  +  ')||'Unsorted')}">${placements(i).map((p,n)=> n ? sq(p.cat,p.sub,placePath(i.section,p)) : `<span class="k mono" style="--c:${typeColor(p.cat,p.sub)}">${esc(placeLabel(i.section,p))}</span>`).join('') || '<span class="k mono">Unsorted</span>'}</div>
       <div class="thumb">${thumbHTML(i)}${playable?`<span class="play">${ic('play')}</span>`:''}</div>
       <div class="meta"><span class="t">${esc(i.title||'Untitled')}</span><div class="sub-l mono">${sub}</div></div>
     </div>`;
@@ -650,6 +680,7 @@ function menuAction(act, key){
     if(!confirm(msg)) return;
     if(sbid){ c.subs = c.subs.filter(s=>s.id!==sbid); items.forEach(i=>i.sub=null); if(state.sub===sbid) state.sub=null; }
     else { S(sid).cats = S(sid).cats.filter(x=>x!==c); items.forEach(i=>{i.cat=null;i.sub=null;}); if(state.sec===sid && state.cat===cid){ state.cat='all'; state.sub=null; } }
+    db.items.forEach(i=>{ if(i.section!==sid || !i.more) return; i.more = i.more.filter(p => sbid ? !(p.cat===cid && p.sub===sbid) : p.cat!==cid); if(!i.more.length) delete i.more; });
     changed(); render();
   }
 }
@@ -1326,7 +1357,7 @@ function renderDetail(){
     <div class="media${state.view==='tool'?' tool':''}${card?' emb':''}">${media}${sw}${note}</div>
     <div class="info">
       <div class="info-scroll">
-        <span class="chip tag">${esc(S(i.section).label)}  /  ${esc(pathLabel(i))}</span>
+        ${trailHTML(i)}
         <h3>${esc(i.title||'Untitled')}</h3>
         ${state.view==='tool'?BG.panel():''}
         <dl class="kv mono">
@@ -1722,6 +1753,14 @@ function fillSubs(sid, cid, sbid){
   $('#fSub').value = sbid || '';
   $('#fSub').disabled = !c || !c.subs.length;
 }
+function drawMore(){
+  const sid = $('#fSec').value, pc = $('#fCat').value, ps = $('#fSub').value;
+  const opts = [];
+  S(sid).cats.forEach(c => { if(c.subs.length) c.subs.forEach(s=>opts.push({k:c.id+'|'+s.id, c:c.id, s:s.id, t:c.label+' / '+s.label})); else opts.push({k:c.id+'|', c:c.id, s:null, t:c.label}); });
+  const valid = new Set(opts.map(o=>o.k)), main = pc+'|'+ps;
+  state.more = (state.more||[]).filter(k => valid.has(k) && k!==main);
+  $('#fMore').innerHTML = opts.filter(o=>o.k!==main).map(o=>`<button type="button" data-more="${o.k}" class="${state.more.includes(o.k)?'on':''}">${sq(o.c,o.s)}${esc(o.t)}</button>`).join('');
+}
 function openEditor(id){
   const i = id!=null ? db.items.find(x=>x.id===id) : null;
   state.editing = i ? i.id : null;
@@ -1735,6 +1774,7 @@ function openEditor(id){
   $('#fSec').value = sid;
   fillCats(sid, i ? (i.cat||'') : t.cid);
   fillSubs(sid, $('#fCat').value, i ? i.sub : t.sbid);
+  state.more = (i?.more||[]).map(p=>p.cat+'|'+(p.sub||'')); drawMore();
   $('#fUrl').value = i?.url||'';
   $('#fTitle').value = i?.title||'';
   $('#fMedia').value = i?.media||'';
@@ -1783,6 +1823,7 @@ function submitEditor(e){
     title:$('#fTitle').value.trim() || (media?prettify(media.split('/').pop()):(p.platform?p.platform+' reference':'Untitled')),
     url, notes:$('#fNotes').value.trim(), thumb:state.img||null,
     author:$('#fBy').value.trim(), date:$('#fDate').value||'',
+    more: state.more.length ? state.more.map(k=>{ const [c,s]=k.split('|'); return {cat:c, sub:s||null}; }) : undefined,
     media, mediaType: media ? (state.mediaType || (/\.html?$/i.test(media)?'html':/\.(png|jpe?g|gif|webp|avif)$/i.test(media)?'image':'video')) : '',
   };
   if(url) data.platform = p.platform;
@@ -1867,8 +1908,10 @@ document.addEventListener('keydown', e=>{
 /* Editor events */
 $('#addBtn').addEventListener('click', ()=>openEditor(null));
 $('#editor').addEventListener('click', e=>{ if(e.target.id==='editor' || e.target.closest('[data-close]')) closeEditor(); });
-$('#fSec').addEventListener('change', ()=>{ fillCats($('#fSec').value); fillSubs($('#fSec').value,$('#fCat').value); });
-$('#fCat').addEventListener('change', ()=>fillSubs($('#fSec').value,$('#fCat').value));
+$('#fSec').addEventListener('change', ()=>{ fillCats($('#fSec').value); fillSubs($('#fSec').value,$('#fCat').value); drawMore(); });
+$('#fCat').addEventListener('change', ()=>{ fillSubs($('#fSec').value,$('#fCat').value); drawMore(); });
+$('#fSub').addEventListener('change', drawMore);
+$('#fMore').addEventListener('click', e=>{ const b=e.target.closest('[data-more]'); if(!b) return; const k=b.dataset.more; state.more = state.more.includes(k) ? state.more.filter(x=>x!==k) : [...state.more,k]; drawMore(); });
 $('#fUrl').addEventListener('input', ()=>{ updateDetect(); updateTdrop(); });
 $('#fMedia').addEventListener('input', updateMdrop);
 $('#tdrop').addEventListener('click', ()=>$('#fThumbFile').click());
