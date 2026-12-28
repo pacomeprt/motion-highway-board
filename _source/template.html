@@ -46,16 +46,22 @@ button{cursor:pointer;background:none;border:0}
 .nav{list-style:none;display:flex;flex-direction:column}
 .nav li{display:flex;align-items:center;gap:6px;position:relative}
 .nav .go{flex:1;min-width:0;display:block;padding:6px 0;text-align:left;font-size:15px;letter-spacing:-.01em;color:var(--mute);transition:color .15s;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nav li.sub .go{font-size:13px;padding:4px 0 4px 14px;position:relative}
-.nav li.sub .go::before{content:"";position:absolute;left:2px;top:50%;width:7px;height:1px;background:var(--line-2)}
+.ic{display:block;flex:none;fill:currentColor;shape-rendering:crispEdges}
+.nav .tg{width:16px;height:24px;flex:none;display:grid;place-items:center;color:var(--mute);border-radius:3px;transition:color .15s,background .15s}
+.nav button.tg:hover{color:var(--ink);background:var(--chip)}
+.nav li.sub{padding-left:10px}
+.nav li.sub .go{font-size:13px;padding:4px 0}
+.nav li.sub .tg{color:var(--line-2)}
+.nav li.sub:hover .tg,.nav li.sub.on .tg{color:var(--ink)}
+.nav li.has-on .go,.nav li.has-on .tg{color:var(--ink)}
 .nav li:hover .go{color:var(--ink)}
 .nav li.on .go{color:var(--ink);font-weight:500}
 .nav li.on .n{background:var(--ink);color:var(--cream);border-color:var(--ink)}
-.nav .more{width:20px;height:20px;border-radius:3px;color:var(--mute);opacity:0;display:grid;place-items:center;font-size:13px;line-height:1}
+.nav .more{width:20px;height:20px;border-radius:3px;color:var(--mute);opacity:0;display:grid;place-items:center}
 .nav li:hover .more{opacity:1}
 .nav .more:hover{background:var(--chip);color:var(--ink)}
 .nav .sep{height:1px;background:var(--line);margin:6px 0}
-.addcat{margin-top:6px;color:var(--mute);font-size:12px;padding:4px 0}
+.addcat{display:inline-flex;align-items:center;gap:6px;margin-top:6px;color:var(--mute);font-size:12px;padding:4px 0}
 .addcat:hover{color:var(--ink)}
 .side-foot{display:flex;flex-direction:column;gap:8px;padding:14px 20px 18px;border-top:1px solid var(--line)}
 .sync{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:9px;min-height:16px}
@@ -93,7 +99,7 @@ button{cursor:pointer;background:none;border:0}
 .subbar button{height:28px;padding:0 12px;border:1px solid var(--line-2);border-radius:14px;font-size:12px;color:var(--ink-2)}
 .subbar button:hover{border-color:var(--ink)}
 .subbar button.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
-.subbar button.plus{border-style:dashed;color:var(--mute)}
+.subbar button.plus{display:inline-flex;align-items:center;gap:6px;border-style:dashed;color:var(--mute)}
 
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--card,280px),1fr))}
 .card{position:relative;display:flex;flex-direction:column;text-align:left;cursor:pointer;outline:none;padding:12px 16px 16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);transition:background .2s}
@@ -179,7 +185,7 @@ button{cursor:pointer;background:none;border:0}
 .com-h{display:flex;align-items:center;gap:8px;margin-bottom:4px}
 .com-h .who{font-weight:500;font-size:13px}
 .com-h .when{color:var(--mute);font-size:9px}
-.com-h .del{margin-left:auto;color:var(--mute);font-size:12px;opacity:0;transition:opacity .15s}
+.com-h .del{margin-left:auto;display:grid;place-items:center;width:18px;height:18px;color:var(--mute);opacity:0;transition:opacity .15s}
 .com:hover .del{opacity:1}
 .com p{font-size:13px;color:var(--ink-2);white-space:pre-wrap}
 .tc{display:inline-flex;align-items:center;gap:5px;background:var(--ink);color:var(--cream);padding:2px 6px;border-radius:3px;font-family:var(--mono);font-size:10px;margin-bottom:5px}
@@ -237,13 +243,27 @@ button.tc:hover,.tc.on{background:var(--r2);color:#fff}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<!-- Icons: "Arcade (Pixel)" pack from the Motion Playground Figma file. "dots" is drawn on the same 4px grid. -->
+<symbol id="i-chevR" viewBox="0 0 12 20"><path d="M4 20H0V16H4V20ZM8 16H4V12H8V16ZM12 12H8V8H12V12ZM8 8H4V4H8V8ZM4 4H0V0H4V4Z"/></symbol>
+<symbol id="i-chevD" viewBox="0 0 20 12"><path d="M12 12H8V8H12V12ZM8 8H4V4H8V8ZM16 8H12V4H16V8ZM4 4H0V0H4V4ZM20 4H16V0H20V4Z"/></symbol>
+<symbol id="i-minus" viewBox="0 0 20 4"><path d="M20.0098 0V4H0V0H20.0098Z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 20 20"><path d="M12.0098 8H20.0098V12H12.0098V20H8V12H0V8H8V0H12.0098V8Z"/></symbol>
+<symbol id="i-close" viewBox="0 0 22 22"><path d="M4.40039 22H0V17.5996H4.40039V22ZM22 22H17.5996V17.5996H22V22ZM8.7998 17.5996H4.40039V13.2002H8.7998V17.5996ZM17.5996 17.5996H13.2002V13.2002H17.5996V17.5996ZM13.2002 13.2002H8.7998V8.7998H13.2002V13.2002ZM8.7998 8.7998H4.40039V4.40039H8.7998V8.7998ZM17.5996 8.7998H13.2002V4.40039H17.5996V8.7998ZM4.40039 4.40039H0V0H4.40039V4.40039ZM22 4.40039H17.5996V0H22V4.40039Z"/></symbol>
+<symbol id="i-arrL" viewBox="0 0 28 20"><path d="M12 8H28V12.0098H12V20.0098H8V16.0098H4V12.0098H0V8H4V4H8V0H12V8Z"/></symbol>
+<symbol id="i-arrR" viewBox="0 0 28 20"><path d="M20 4H24V8H28V12.0098H24V16.0098H20V20.0098H16V12.0098H0V8H16V0H20V4Z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 28 28"><path d="M8.00977 4H16V0H20.0098V8H24V4H28.0098V8H24.0098V16H28.0098V20H20.0098V24H24.0098V28H20V24H12.0098V28H8V20H4.00977V24H0V20H4V12H0V8H8V4H4V0H8.00977V4ZM8.00977 20H20V8H8.00977V20Z" fill-rule="evenodd" clip-rule="evenodd"/></symbol>
+<symbol id="i-moon" viewBox="0 0 28 28"><g><path d="M12.0098 12H16.0098V16H28.0098V20H24.0098V24H20.0098V28H8V24H4V20H0V8H4V4H8V0H12.0098V12ZM4.00977 20H8.00977V24H20V20H16V16H12V12H8V8H4.00977V20Z" fill-rule="evenodd" clip-rule="evenodd"/><path d="M28.0098 8H20V0H28.0098V8Z"/></g></symbol>
+<symbol id="i-play" viewBox="0 0 12 20"><path d="M4.00977 4H8.00977V8H12.0098V12H8.00977V16H4.00977V20H0V0H4.00977V4Z"/></symbol>
+<symbol id="i-dots" viewBox="0 0 20 4"><path d="M0 0h4v4H0zM8 0h4v4H8zM16 0h4v4h-4z"/></symbol>
+</defs></svg>
 
 <header class="bar">
   <div></div>
   <div class="bar-t">Motion Highway</div>
   <div class="bar-r"><div class="theme" id="theme">
-    <button data-theme="light" class="on" aria-label="Light"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="6" cy="6" r="2.2"/><path d="M6 .8v1.4M6 9.8v1.4M.8 6h1.4M9.8 6h1.4M2.3 2.3l1 1M8.7 8.7l1 1M2.3 9.7l1-1M8.7 3.3l1-1"/></svg></button>
-    <button data-theme="dark" aria-label="Dark"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M10.2 7.4A4.4 4.4 0 0 1 4.6 1.8a4.4 4.4 0 1 0 5.6 5.6z"/></svg></button>
+    <button data-theme="light" class="on" aria-label="Light"><svg class="ic" width="14" height="14" viewBox="0 0 28 28" aria-hidden="true"><use href="#i-sun"/></svg></button>
+    <button data-theme="dark" aria-label="Dark"><svg class="ic" width="14" height="14" viewBox="0 0 28 28" aria-hidden="true"><use href="#i-moon"/></svg></button>
   </div></div>
 </header>
 
@@ -251,7 +271,7 @@ button.tc:hover,.tc.on{background:var(--r2);color:#fff}
   <div class="side-scroll" id="nav"></div>
   <div class="side-foot">
     <div class="sync mono" id="sync"><i></i><span id="syncT">Not connected</span></div>
-    <button class="btn solid" id="addBtn">+ Add</button>
+    <button class="btn solid" id="addBtn"><svg class="ic" width="10" height="10" viewBox="0 0 20 20" aria-hidden="true"><use href="#i-plus"/></svg>Add</button>
     <button class="btn small" id="connectBtn" title="Pick the WEBSITE folder: every change is then saved straight into index.html and media/">Connect project folder</button>
     <div class="foot-row">
       <button class="btn small" id="expJson">Export JSON</button>
@@ -291,14 +311,14 @@ button.tc:hover,.tc.on{background:var(--r2);color:#fff}
 <div class="menu" id="menu"></div>
 
 <div class="overlay" id="detail">
-  <button class="nav-arrow l" id="prev" aria-label="Previous">←</button>
+  <button class="nav-arrow l" id="prev" aria-label="Previous"><svg class="ic" width="21" height="15" viewBox="0 0 28 20" aria-hidden="true"><use href="#i-arrL"/></svg></button>
   <div class="sheet" id="sheet"></div>
-  <button class="nav-arrow r" id="next" aria-label="Next">→</button>
+  <button class="nav-arrow r" id="next" aria-label="Next"><svg class="ic" width="21" height="15" viewBox="0 0 28 20" aria-hidden="true"><use href="#i-arrR"/></svg></button>
 </div>
 
 <div class="overlay" id="editor">
   <form class="form" id="form" autocomplete="off">
-    <button type="button" class="x" data-close aria-label="Close">✕</button>
+    <button type="button" class="x" data-close aria-label="Close"><svg class="ic" width="11" height="11" viewBox="0 0 22 22" aria-hidden="true"><use href="#i-close"/></svg></button>
     <h3 id="formTitle">New item</h3>
     <div class="cols">
       <div class="field"><label class="mono" for="fSec">Section</label><select id="fSec"></select></div>
@@ -318,7 +338,7 @@ button.tc:hover,.tc.on{background:var(--r2);color:#fff}
       <div class="drop small" id="mdrop"></div>
       <input id="fMedia" placeholder="media/wip/file-name.mp4">
       <span class="hint mono" id="mhint"></span>
-      <input type="file" id="fMediaFile" accept="video/*,image/*" hidden>
+      <input type="file" id="fMediaFile" accept="video/*,image/*,.html" hidden>
     </div>
     <div class="field">
       <label class="mono">Thumbnail</label>
@@ -352,6 +372,9 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad = n => String(n).padStart(2,'0');
 const uid = () => Math.random().toString(36).slice(2,8);
+/* Pixel icons (Figma "Arcade (Pixel)" pack) from the sprite at the top of <body>. Sizes = native size × k (k=.5 keeps the 4px pixels crisp at 2px). */
+const ICON = {"chevR": [12, 20], "chevD": [20, 12], "minus": [20, 4], "plus": [20, 20], "close": [22, 22], "arrL": [28, 20], "arrR": [28, 20], "sun": [28, 28], "moon": [28, 28], "play": [12, 20], "dots": [20, 4]};
+const ic = (n,k=.5) => `<svg class="ic" width="${ICON[n][0]*k}" height="${ICON[n][1]*k}" viewBox="0 0 ${ICON[n][0]} ${ICON[n][1]}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const SECS = ['refs','wip'];
 
 function defaultSections(){
@@ -366,7 +389,7 @@ function defaultSections(){
     wip:{label:'WIP / Explorations', cats:[
       {id:'typo',label:'Typography',subs:[{id:'one',label:'Single line'},{id:'two',label:'Two lines'},{id:'visual',label:'Type + visuals'}]},
       {id:'logo',label:'Logo',subs:[]},
-      {id:'motion',label:'Motion',subs:[]},
+      {id:'motion',label:'Motion',subs:[{id:'interaction',label:'Interaction'}]},
       {id:'sonic',label:'Sonic branding',subs:[]},
       {id:'uiux',label:'UI / UX',subs:[]},
     ]},
@@ -387,6 +410,7 @@ function normalize(d){
 
 let db = normalize(JSON.parse($('#board-data').textContent));
 let state = {sec:'refs', cat:'all', sub:null, q:'', open:-1, view:null, editing:null, img:null, mediaType:null, author:'', loop:null, dirty:false};
+const expanded = new Set();   // "section|category" keys whose subcategories are unfolded in the sidebar
 const blobs = {};        // media path -> object URL (files added this session)
 const pending = {};      // media path -> File not yet written to the folder
 let dir = null;          // FileSystemDirectoryHandle of the project folder
@@ -399,6 +423,12 @@ const subOf = (sid,cid,sbid) => catOf(sid,cid)?.subs.find(s=>s.id===sbid);
 const catLabel = i => catOf(i.section,i.cat)?.label || 'Unsorted';
 const pathLabel = i => { const s = subOf(i.section,i.cat,i.sub); return catLabel(i) + (s ? ' / '+s.label : ''); };
 const nextId = () => db.items.reduce((m,r)=>Math.max(m,r.id||0),0)+1;
+/* Media kinds: video (default), image, html = interactive page shown in an iframe */
+const MKL = {image:'Image', html:'Interactive', video:'Video'};
+const mkind = i => i.mediaType==='image' ? 'image' : i.mediaType==='html' ? 'html' : 'video';
+const isHtmlFile = f => /\.html?$/i.test((f && f.name) || '');
+const mkindOfFile = f => f.type.startsWith('image/') ? 'image' : isHtmlFile(f) ? 'html' : 'video';
+const isVidItem = i => !!i.media && mkind(i)==='video';
 
 /* ---------- Platforms ---------- */
 function parse(url){
@@ -420,8 +450,8 @@ function parse(url){
   if(/\.(gif|png|jpe?g|webp)(\?|$)/i.test(u)) return {platform:'Image', embed:null, thumb:u};
   try{ return {platform:new URL(u).hostname.replace(/^www\./,''), embed:null}; }catch(e){ return {platform:'Link', embed:null}; }
 }
-const platformOf = i => i.platform || parse(i.url).platform || (i.media ? (i.mediaType==='image'?'Image':'Video') : '—');
-const tagOf = i => i.section==='wip' ? (i.media ? (i.mediaType==='image'?'Image':'Video') : (platformOf(i)||'Link')) : platformOf(i);
+const platformOf = i => i.platform || parse(i.url).platform || (i.media ? MKL[mkind(i)] : '—');
+const tagOf = i => i.section==='wip' ? (i.media ? MKL[mkind(i)] : (platformOf(i)||'Link')) : platformOf(i);
 
 /* ---------- Filtering ---------- */
 function filtered(){
@@ -436,18 +466,23 @@ function filtered(){
 function renderNav(){
   $('#nav').innerHTML = SECS.map(sid=>{
     const sec = S(sid), items = db.items.filter(i=>i.section===sid);
-    const row = (cls, go, label, n, menu) => {
-      const on = go===[state.sec,state.cat,state.sub||''].join('|');
-      return `<li class="${cls} ${on?'on':''}"><button class="go" data-go="${go}">${esc(label)}</button>${menu?`<button class="more" data-menu="${menu}" aria-label="Options">⋯</button>`:''}<span class="n tag">${pad(n)}</span></li>`;
+    const cur = [state.sec,state.cat,state.sub||''].join('|');
+    const blank = '<span class="tg"></span>';
+    const row = (cls, go, label, n, menu, lead) => {
+      const on = go===cur;
+      return `<li class="${cls} ${on?'on':''}">${lead}<button class="go" data-go="${go}">${esc(label)}</button>${menu?`<button class="more" data-menu="${menu}" aria-label="Options">${ic('dots')}</button>`:''}<span class="n tag">${pad(n)}</span></li>`;
     };
     let h = `<div class="sec"><div class="sec-h mono"><span>${esc(sec.label)}</span></div><ul class="nav">`;
-    h += row('', `${sid}|all|`, sid==='refs'?'All references':'All WIP', items.length);
+    h += row('', `${sid}|all|`, sid==='refs'?'All references':'All WIP', items.length, '', blank);
     h += '<li class="sep"></li>';
     sec.cats.forEach(c=>{
-      h += row('', `${sid}|${c.id}|`, c.label, items.filter(i=>i.cat===c.id).length, `${sid}|${c.id}|`);
-      c.subs.forEach(s=>{ h += row('sub', `${sid}|${c.id}|${s.id}`, s.label, items.filter(i=>i.cat===c.id&&i.sub===s.id).length, `${sid}|${c.id}|${s.id}`); });
+      const key = `${sid}|${c.id}`, open = expanded.has(key), has = c.subs.length>0;
+      const lead = has ? `<button class="tg" data-tg="${key}" aria-expanded="${open}" aria-label="${open?'Collapse':'Expand'} ${esc(c.label)}">${ic(open?'chevD':'chevR')}</button>` : blank;
+      const inside = has && !open && state.sec===sid && state.cat===c.id && state.sub;
+      h += row(inside?'has-on':'', `${sid}|${c.id}|`, c.label, items.filter(i=>i.cat===c.id).length, `${sid}|${c.id}|`, lead);
+      if(open) c.subs.forEach(s=>{ h += row('sub', `${sid}|${c.id}|${s.id}`, s.label, items.filter(i=>i.cat===c.id&&i.sub===s.id).length, `${sid}|${c.id}|${s.id}`, `<span class="tg">${ic('minus')}</span>`); });
     });
-    h += `</ul><button class="addcat" data-addcat="${sid}">+ New category</button></div>`;
+    h += `</ul><button class="addcat" data-addcat="${sid}">${ic('plus')}New category</button></div>`;
     return h;
   }).join('');
 }
@@ -464,13 +499,13 @@ function renderHead(list){
     const n = id => db.items.filter(i=>i.section===state.sec&&i.cat===c.id&&(id==null||i.sub===id)).length;
     sb.innerHTML = `<button data-go="${state.sec}|${c.id}|" class="${!state.sub?'on':''}">All ${pad(n(null))}</button>` +
       c.subs.map(x=>`<button data-go="${state.sec}|${c.id}|${x.id}" class="${state.sub===x.id?'on':''}">${esc(x.label)} ${pad(n(x.id))}</button>`).join('') +
-      `<button class="plus" data-addsub="${state.sec}|${c.id}">+ Subcategory</button>`;
+      `<button class="plus" data-addsub="${state.sec}|${c.id}">${ic('plus')}Subcategory</button>`;
   } else sb.hidden = true;
 }
 
 function thumbHTML(i){
   const p = parse(i.url), src = i.thumb || p.thumb;
-  const isVid = i.media && i.mediaType!=='image';
+  const isVid = isVidItem(i);
   const hov = isVid ? `<video class="hov" data-src="${esc(vsrc(i.media))}" muted loop playsinline preload="none"></video>` : '';
   if(src) return `<img src="${esc(src)}" alt="" loading="lazy">` + hov;
   if(i.media && i.mediaType==='image') return `<img src="${esc(vsrc(i.media))}" alt="" loading="lazy">`;
@@ -489,17 +524,17 @@ function renderGrid(){
   }
   $('#grid').innerHTML = list.map(i=>{
     const p = parse(i.url), nc = (i.comments||[]).length;
-    const playable = p.embed || (i.media && i.mediaType!=='image');
+    const playable = p.embed || !!i.media;
     const sub = [nc?`<span class="ccount">${nc} comment${nc>1?'s':''}</span>`:'', i.author?esc(i.author):'', (i.section==='refs'&&!i.url)?'<span class="miss">link missing</span>':''].filter(Boolean).join(' · ');
     return `<div class="card" tabindex="0" data-id="${i.id}">
       <div class="card-h"><span class="k mono">${esc(pathLabel(i))}</span><span class="tag">${esc(tagOf(i))}</span></div>
-      <div class="thumb">${thumbHTML(i)}${playable?'<span class="play">▶</span>':''}</div>
+      <div class="thumb">${thumbHTML(i)}${playable?`<span class="play">${ic('play')}</span>`:''}</div>
       <div class="meta"><span class="t">${esc(i.title||'Untitled')}</span><div class="sub-l mono">${sub}</div></div>
     </div>`;
   }).join('');
 }
 function render(){ renderNav(); renderGrid(); }
-function go(sid,cid,sbid){ state.sec=sid; state.cat=cid||'all'; state.sub=sbid||null; render(); window.scrollTo({top:0}); }
+function go(sid,cid,sbid){ state.sec=sid; state.cat=cid||'all'; state.sub=sbid||null; if(state.cat!=='all') expanded.add(sid+'|'+state.cat); render(); window.scrollTo({top:0}); }
 
 /* ---------- Category menu ---------- */
 function openMenu(btn, key){
@@ -571,11 +606,13 @@ function renderDetail(){
   const p = parse(i.url), thumb = i.thumb || p.thumb, views = viewsOf(i);
   if(!views.includes(state.view)) state.view = views[0] || 'none';
   state.loop = null;
-  const isVid = state.view==='media' && i.mediaType!=='image';
+  const isVid = state.view==='media' && isVidItem(i);
   let media = '';
   if(isVid){
     media = `<div class="vwrap"><video id="vid" src="${esc(vsrc(i.media))}" controls autoplay loop playsinline ${thumb?`poster="${esc(thumb)}"`:''}></video><div class="tl" id="tl"><span class="lbl mono">Highlights</span></div></div>
-      <div class="loopbadge mono" id="loopb"><span id="loopt"></span><button id="loopx" aria-label="Stop loop">✕</button></div>`;
+      <div class="loopbadge mono" id="loopb"><span id="loopt"></span><button id="loopx" aria-label="Stop loop">${ic('close',.4)}</button></div>`;
+  } else if(state.view==='media' && mkind(i)==='html'){
+    media = `<iframe class="app" src="${esc(vsrc(i.media))}" title="${esc(i.title||'Interactive')}" sandbox="allow-scripts allow-downloads" allow="fullscreen"></iframe>`;
   } else if(state.view==='media'){
     media = `<img class="bg" src="${esc(vsrc(i.media))}" alt="">`;
   } else if(state.view==='embed'){
@@ -587,14 +624,14 @@ function renderDetail(){
   } else {
     media = `<div class="ph" style="position:absolute;inset:0"><span class="mono">${esc(platformOf(i))}</span><b>${esc(i.title||'')}</b></div>`;
   }
-  const VL = {media: i.mediaType==='image'?'Image':'Video', embed:'Player', thumb:'Thumbnail'};
+  const VL = {media: MKL[mkind(i)], embed:'Player', thumb:'Thumbnail'};
   const sw = views.length>1 ? `<div class="switch">${views.map(v=>`<button data-view="${v}" class="${state.view===v?'on':''}">${VL[v]}</button>`).join('')}</div>` : '';
   const note = (!views.includes('embed') && !views.includes('media'))
     ? `<span class="note mono">${i.url?esc(platformOf(i))+' can’t be embedded — open the link ↗':'No link or file yet — click Edit'}</span>` : '';
   const list = filtered(), idx = list.findIndex(x=>x.id===i.id);
   const d = i.date ? new Date(i.date) : null;
   $('#sheet').innerHTML = `
-    <button class="x" data-close aria-label="Close">✕</button>
+    <button class="x" data-close aria-label="Close">${ic('close')}</button>
     <div class="media">${media}${sw}${note}</div>
     <div class="info">
       <div class="info-scroll">
@@ -610,6 +647,7 @@ function renderDetail(){
         </dl>
         <div class="acts">
           ${i.url?`<a class="btn solid small" href="${esc(i.url)}" target="_blank" rel="noopener">Open on ${esc(platformOf(i))} ↗</a>`:''}
+          ${i.media&&mkind(i)==='html'?`<a class="btn solid small" href="${esc(vsrc(i.media))}" target="_blank" rel="noopener">Open full screen ↗</a>`:''}
           <div class="row"><button class="btn small" data-edit="${i.id}">Edit</button><button class="btn small" data-del="${i.id}">Delete</button></div>
         </div>
         ${i.notes?`<div class="notes">${esc(i.notes)}</div>`:''}
@@ -642,9 +680,9 @@ function renderComments(){
   $('#comsH').textContent = 'Comments · ' + pad(cs.length);
   $('#comList').innerHTML = cs.length ? cs.map(c=>{
     const tc = tcLabel(c);
-    const tcEl = tc ? (vid ? `<button class="tc ${state.loop&&state.loop.id===c.id?'on':''}" data-seek="${c.id}">▶ ${tc}</button>` : `<span class="tc">${tc}</span>`) : '';
+    const tcEl = tc ? (vid ? `<button class="tc ${state.loop&&state.loop.id===c.id?'on':''}" data-seek="${c.id}">${ic('play',.4)}${tc}</button>` : `<span class="tc">${tc}</span>`) : '';
     const d = c.at ? new Date(c.at) : null;
-    return `<div class="com"><div class="com-h"><span class="who">${esc(c.author||'Anonymous')}</span><span class="when mono">${d?d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'}):''}</span><button class="del" data-cdel="${c.id}" title="Delete">✕</button></div>${tcEl?`<div>${tcEl}</div>`:''}<p>${esc(c.text)}</p></div>`;
+    return `<div class="com"><div class="com-h"><span class="who">${esc(c.author||'Anonymous')}</span><span class="when mono">${d?d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'}):''}</span><button class="del" data-cdel="${c.id}" title="Delete">${ic('close',.4)}</button></div>${tcEl?`<div>${tcEl}</div>`:''}<p>${esc(c.text)}</p></div>`;
   }).join('') : `<div class="coms-empty">No comments yet. Say why this one is worth keeping${vid?' — and mark the exact part with In / Out while it plays':''}.</div>`;
   drawTimeline();
 }
@@ -702,7 +740,7 @@ function addComment(){
 }
 
 /* ---------- Media files ---------- */
-const isMedia = f => f && (f.type.startsWith('video/') || f.type.startsWith('image/'));
+const isMedia = f => f && (f.type.startsWith('video/') || f.type.startsWith('image/') || isHtmlFile(f));
 function mediaPath(sid, name){
   let p = `media/${sid}/${name}`, k = 2;
   const taken = new Set(db.items.map(i=>i.media).concat(Object.keys(pending)));
@@ -713,6 +751,7 @@ function prettify(name){
   return name.replace(/\.[^.]+$/,'').replace(/^\d{6}_/,'').replace(/[_]+/g,' ').replace(/\s+/g,' ').trim();
 }
 function makeThumb(file){
+  if(isHtmlFile(file)) return Promise.resolve(null);   // interactive pages get no automatic thumbnail
   return new Promise(res=>{
     const url = URL.createObjectURL(file);
     const draw = (el,w,h) => { const k=Math.min(1,720/w), c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k); try{ c.getContext('2d').drawImage(el,0,0,c.width,c.height); res(c.toDataURL('image/jpeg',.82)); }catch(e){ res(null); } };
@@ -746,7 +785,7 @@ function addFiles(files){
   const today = new Date().toISOString().slice(0,10);
   files.forEach(f=>{
     const path = mediaPath(sid, f.name);
-    const item = {id:nextId(), section:sid, cat:cid, sub:sbid, title:prettify(f.name), media:path, mediaType:f.type.startsWith('image/')?'image':'video', thumb:null, date:today};
+    const item = {id:nextId(), section:sid, cat:cid, sub:sbid, title:prettify(f.name), media:path, mediaType:mkindOfFile(f), thumb:null, date:today};
     if(state.author) item.author = state.author;
     db.items.unshift(item);
     registerFile(path, f);
@@ -865,7 +904,7 @@ function loadMedia(file){
   if(!isMedia(file)) return;
   const path = mediaPath($('#fSec').value, file.name);
   registerFile(path, file);
-  state.mediaType = file.type.startsWith('image/') ? 'image' : 'video';
+  state.mediaType = mkindOfFile(file);
   $('#fMedia').value = path; updateMdrop();
   if(!$('#fTitle').value.trim()) $('#fTitle').value = prettify(file.name);
   if(!state.img) makeThumb(file).then(t=>{ if(t && !state.img){ state.img=t; updateTdrop(); } });
@@ -878,7 +917,7 @@ function submitEditor(e){
     title:$('#fTitle').value.trim() || (media?prettify(media.split('/').pop()):(p.platform?p.platform+' reference':'Untitled')),
     url, notes:$('#fNotes').value.trim(), thumb:state.img||null,
     author:$('#fBy').value.trim(), date:$('#fDate').value||'',
-    media, mediaType: media ? (state.mediaType || (/\.(png|jpe?g|gif|webp|avif)$/i.test(media)?'image':'video')) : '',
+    media, mediaType: media ? (state.mediaType || (/\.html?$/i.test(media)?'html':/\.(png|jpe?g|gif|webp|avif)$/i.test(media)?'image':'video')) : '',
   };
   if(url) data.platform = p.platform;
   if(data.author) state.author = data.author;
@@ -897,6 +936,7 @@ function submitEditor(e){
 
 /* ---------- Events ---------- */
 $('#nav').addEventListener('click', e=>{
+  const t=e.target.closest('[data-tg]'); if(t){ const k=t.dataset.tg; expanded.has(k)?expanded.delete(k):expanded.add(k); renderNav(); return; }
   const m=e.target.closest('[data-menu]'); if(m){ e.stopPropagation(); openMenu(m,m.dataset.menu); return; }
   const g=e.target.closest('[data-go]'); if(g){ const [s,c,b]=g.dataset.go.split('|'); go(s,c,b); return; }
   const a=e.target.closest('[data-addcat]'); if(a) addCat(a.dataset.addcat);
