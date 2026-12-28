@@ -19,10 +19,6 @@
   --sans:"Inter",system-ui,sans-serif;
   --mono:"Space Mono",ui-monospace,monospace;
 }
-html[data-theme="dark"]{
-  --cream:#171722; --cream-2:#1F1F2C; --ink:#F8F7F3; --ink-2:#C9C9D3; --mute:#7f7f90;
-  --line:#2A2A3A; --line-2:#343446; --chip:#212130; --hover:#1B1B28;
-}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--cream);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased;transition:background .2s,color .2s}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -34,9 +30,6 @@ button{cursor:pointer;background:none;border:0}
 .bar{position:sticky;top:0;z-index:10;height:var(--bar);display:grid;grid-template-columns:var(--side) 1fr var(--side);align-items:center;background:var(--cream);border-bottom:1px solid var(--line)}
 .bar-t{text-align:center;font-size:16px;font-weight:500;letter-spacing:-.01em}
 .bar-r{justify-self:end;height:100%;display:flex;align-items:center;padding:0 10px;border-left:1px solid var(--line)}
-.theme{display:flex;padding:2px;background:var(--chip);border:1px solid var(--line);border-radius:6px}
-.theme button{width:24px;height:20px;display:grid;place-items:center;border-radius:4px;color:var(--mute)}
-.theme button.on{background:var(--cream);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
 
 /* ---------- Sidebar ---------- */
 .side{position:fixed;top:var(--bar);bottom:0;left:0;width:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;background:var(--cream);z-index:5}
@@ -324,10 +317,7 @@ input.rg:hover::-moz-range-thumb,input.rg:focus-visible::-moz-range-thumb{backgr
 <header class="bar">
   <div></div>
   <div class="bar-t">Motion Highway</div>
-  <div class="bar-r"><div class="theme" id="theme">
-    <button data-theme="light" class="on" aria-label="Light"><svg class="ic" width="14" height="14" viewBox="0 0 28 28" aria-hidden="true"><use href="#i-sun"/></svg></button>
-    <button data-theme="dark" aria-label="Dark"><svg class="ic" width="14" height="14" viewBox="0 0 28 28" aria-hidden="true"><use href="#i-moon"/></svg></button>
-  </div></div>
+  <div></div>
 </header>
 
 <aside class="side">
@@ -1338,7 +1328,7 @@ function renderDetail(){
   if(!views.includes(state.view)) state.view = views[0] || 'none';
   state.loop = null;
   const isVid = state.view==='media' && isVidItem(i);
-  const cardP = ['X','Instagram','Pinterest'].includes(p.platform), card = state.view==='embed' && cardP, dark = document.documentElement.dataset.theme==='dark';
+  const cardP = ['X','Instagram','Pinterest'].includes(p.platform), card = state.view==='embed' && cardP, dark = false;
   let media = '';
   if(isVid){
     media = `<div class="vwrap"><video id="vid" src="${esc(vsrc(i.media))}" controls autoplay loop playsinline ${thumb?`poster="${esc(thumb)}"`:''}></video><div class="tl" id="tl"><span class="lbl mono">Highlights</span></div></div>
@@ -1885,14 +1875,9 @@ $('#sizeSeg').addEventListener('click', e=>{
   document.querySelectorAll('#sizeSeg button').forEach(x=>x.classList.toggle('on',x===b));
   $('#grid').style.setProperty('--card', b.dataset.s+'px');
 });
-$('#theme').addEventListener('click', e=>{
-  const b=e.target.closest('[data-theme]'); if(!b) return;
-  document.documentElement.dataset.theme=b.dataset.theme;
-  document.querySelectorAll('#theme button').forEach(x=>x.classList.toggle('on',x===b));
-});
 
 $('#detail').addEventListener('click', e=>{
-  if(e.target.id==='detail' || e.target.closest('[data-close]')) return closeDetail();
+  if((e.target.id==='detail' && downId==='detail') || e.target.closest('[data-close]')) return closeDetail();
   const v=e.target.closest('[data-view]'); if(v){ state.view=v.dataset.view; renderDetail(); return; }
   const ed=e.target.closest('[data-edit]'); if(ed){ openEditor(+ed.dataset.edit); return; }
   const sk=e.target.closest('#comList [data-seek]'); if(sk){ playComment(+sk.dataset.seek); return; }
@@ -1919,9 +1904,13 @@ document.addEventListener('keydown', e=>{
   if(e.key==='ArrowRight') step(1);
 });
 
+/* A click only closes a dialog if it STARTED on the dark backdrop too (dragging a text selection or the notes resize handle out of the form used to close it) */
+let downId = null;
+document.addEventListener('mousedown', e=>{ downId = e.target.id || null; }, true);
+
 /* Editor events */
 $('#addBtn').addEventListener('click', ()=>openEditor(null));
-$('#editor').addEventListener('click', e=>{ if(e.target.id==='editor' || e.target.closest('[data-close]')) closeEditor(); });
+$('#editor').addEventListener('click', e=>{ if((e.target.id==='editor' && downId==='editor') || e.target.closest('[data-close]')) closeEditor(); });
 $('#fSec').addEventListener('change', ()=>{ fillCats($('#fSec').value); fillSubs($('#fSec').value,$('#fCat').value); drawMore(); });
 $('#fCat').addEventListener('change', ()=>{ fillSubs($('#fSec').value,$('#fCat').value); drawMore(); });
 $('#fSub').addEventListener('change', drawMore);
@@ -1959,7 +1948,7 @@ if(!canConnect || location.protocol.startsWith('http')) $('#connectBtn').style.d
 $('#ghBtn').addEventListener('click', openGh);
 $('#ghform').addEventListener('submit', ghConnect);
 $('#ghOff').addEventListener('click', ghOff);
-$('#ghbox').addEventListener('click', e=>{ if(e.target.id==='ghbox' || e.target.closest('[data-close]')) closeGh(); });
+$('#ghbox').addEventListener('click', e=>{ if((e.target.id==='ghbox' && downId==='ghbox') || e.target.closest('[data-close]')) closeGh(); });
 $('#connectBtn').addEventListener('click', connect);
 $('#dlHtml').addEventListener('click', ()=>{
   download('index.html', buildHtml(), 'text/html');
