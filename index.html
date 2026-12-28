@@ -90,6 +90,8 @@ button{cursor:pointer;background:none;border:0}
 .tools{margin-left:auto;display:flex;align-items:center;gap:8px;padding-bottom:4px}
 .search{height:32px;width:200px;border:1px solid var(--line-2);border-radius:var(--rad);background:var(--cream);padding:0 10px;font-size:13px;outline:none}
 .search:focus{border-color:var(--ink)}
+.sortsel{height:32px;border:1px solid var(--line-2);border-radius:var(--rad);background:var(--cream);padding:0 8px;font-size:13px;outline:none;cursor:pointer}
+.sortsel:focus{border-color:var(--ink)}
 .seg{display:flex;padding:2px;background:var(--chip);border:1px solid var(--line);border-radius:6px}
 .seg button{height:26px;width:28px;display:grid;place-items:center;color:var(--mute);border-radius:4px}
 .seg button.on{background:var(--cream);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
@@ -352,6 +354,13 @@ input.rg:hover::-moz-range-thumb,input.rg:focus-visible::-moz-range-thumb{backgr
     <span class="count tag" id="count"></span>
     <div class="tools">
       <input class="search" id="search" placeholder="Search…" autocomplete="off">
+      <select class="sortsel" id="sort" title="Sort" aria-label="Sort">
+        <option value="manual">Default order</option>
+        <option value="new">Newest first</option>
+        <option value="old">Oldest first</option>
+        <option value="az">Name A → Z</option>
+        <option value="za">Name Z → A</option>
+      </select>
       <div class="seg" id="sizeSeg" title="Thumbnail size">
         <button data-s="200" aria-label="Small"><svg width="12" height="12"><g fill="currentColor"><rect x="0" y="0" width="3" height="3"></rect><rect x="4.5" y="0" width="3" height="3"></rect><rect x="9" y="0" width="3" height="3"></rect><rect x="0" y="4.5" width="3" height="3"></rect><rect x="4.5" y="4.5" width="3" height="3"></rect><rect x="9" y="4.5" width="3" height="3"></rect><rect x="0" y="9" width="3" height="3"></rect><rect x="4.5" y="9" width="3" height="3"></rect><rect x="9" y="9" width="3" height="3"></rect></g></svg></button>
         <button data-s="280" class="on" aria-label="Medium"><svg width="12" height="12"><g fill="currentColor"><rect x="0" y="0" width="5" height="5"></rect><rect x="7" y="0" width="5" height="5"></rect><rect x="0" y="7" width="5" height="5"></rect><rect x="7" y="7" width="5" height="5"></rect></g></svg></button>
@@ -559,11 +568,14 @@ function parse(url){
 const platformOf = i => i.platform || parse(i.url).platform || (i.media ? MKL[mkind(i)] : '—');
 
 /* ---------- Filtering ---------- */
+const byName = (a,b) => (a.title||'').localeCompare(b.title||'', undefined, {numeric:true, sensitivity:'base'});
+const SORTS = { new:(a,b)=>b.id-a.id, old:(a,b)=>a.id-b.id, az:byName, za:(a,b)=>byName(b,a) };   // ids are creation timestamps
 function filtered(){
   const q = state.q.toLowerCase();
-  return db.items.filter(i => i.section===state.sec &&
+  const list = db.items.filter(i => i.section===state.sec &&
     (state.cat==='all' || inPlace(i,state.cat,state.sub)) &&
     (!q || [i.title,i.notes,i.url,i.author,platformOf(i),placements(i).map(p=>placePath(i.section,p)).join(' '),(i.comments||[]).map(c=>c.text).join(' ')].join(' ').toLowerCase().includes(q)));
+  return SORTS[state.sort] ? list.slice().sort(SORTS[state.sort]) : list;
 }
 
 /* ---------- Sidebar ---------- */
@@ -1865,6 +1877,9 @@ $('#grid').addEventListener('mouseover', e=>{
 });
 $('#grid').addEventListener('mouseout', e=>{ const c=e.target.closest('.card'); if(!c||c.contains(e.relatedTarget)) return; c.querySelector('video')?.pause(); });
 $('#search').addEventListener('input', e=>{ state.q=e.target.value; renderGrid(); });
+try{ state.sort = localStorage.getItem('mh-sort') || 'manual'; }catch(_){ state.sort = 'manual'; }
+$('#sort').value = SORTS[state.sort] ? state.sort : 'manual';
+$('#sort').addEventListener('change', e=>{ state.sort = e.target.value; try{ localStorage.setItem('mh-sort', state.sort); }catch(_){} renderGrid(); });
 $('#sizeSeg').addEventListener('click', e=>{
   const b=e.target.closest('button'); if(!b) return;
   document.querySelectorAll('#sizeSeg button').forEach(x=>x.classList.toggle('on',x===b));
