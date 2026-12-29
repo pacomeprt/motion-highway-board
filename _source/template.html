@@ -1864,9 +1864,10 @@ $('#grid').addEventListener('keydown', e=>{ if(e.key==='Enter'){ const c=e.targe
 $('#grid').addEventListener('mouseover', e=>{
   const v=e.target.closest('.card')?.querySelector('video'); if(!v) return;
   if(v.dataset.src && !v.getAttribute('src')){ v.src=v.dataset.src; v.addEventListener('playing',()=>v.classList.add('ready'),{once:true}); }
-  v.play().catch(()=>{});
+  v.muted = false;                                            // sound on hover; if the browser refuses (no click on the page yet), fall back to silent
+  v.play().catch(()=>{ v.muted = true; v.play().catch(()=>{}); });
 });
-$('#grid').addEventListener('mouseout', e=>{ const c=e.target.closest('.card'); if(!c||c.contains(e.relatedTarget)) return; c.querySelector('video')?.pause(); });
+$('#grid').addEventListener('mouseout', e=>{ const c=e.target.closest('.card'); if(!c||c.contains(e.relatedTarget)) return; const v=c.querySelector('video'); if(v){ v.pause(); v.muted = true; } });
 $('#search').addEventListener('input', e=>{ state.q=e.target.value; renderGrid(); });
 try{ state.sort = localStorage.getItem('mh-sort') || 'az'; }catch(_){ state.sort = 'az'; }
 $('#sort').value = SORTS[state.sort] || state.sort==='manual' ? state.sort : 'az';
