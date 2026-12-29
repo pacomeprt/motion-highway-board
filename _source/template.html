@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Motion Highway — Board</title>
+<title>Motion Hub — Board</title>
 <style>
 @font-face{font-family:"ALT Mistral";src:url(data:font/woff;base64,__FONT_ALTM__) format("woff");font-weight:500;font-display:block}
 @font-face{font-family:"Inter";src:url(data:font/woff;base64,__FONT_INTER4__) format("woff");font-weight:400;font-display:block}
@@ -28,7 +28,8 @@ button{cursor:pointer;background:none;border:0}
 
 /* ---------- Top bar ---------- */
 .bar{position:sticky;top:0;z-index:10;height:var(--bar);display:grid;grid-template-columns:var(--side) 1fr var(--side);align-items:center;background:var(--cream);border-bottom:1px solid var(--line)}
-.bar-t{text-align:center;font-size:16px;font-weight:500;letter-spacing:-.01em}
+.bar-t{display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:500;letter-spacing:-.01em}
+.bar-t .logo{height:17px;width:auto;flex:none}
 .bar-r{justify-self:end;height:100%;display:flex;align-items:center;padding:0 10px;border-left:1px solid var(--line)}
 
 /* ---------- Sidebar ---------- */
@@ -289,7 +290,7 @@ input.rg:hover::-moz-range-thumb,input.rg:focus-visible::-moz-range-thumb{backgr
 
 @media (max-width:860px){
   :root{--side:0px}
-  .bar{grid-template-columns:0 1fr auto}.bar-t{text-align:left;padding-left:16px}
+  .bar{grid-template-columns:0 1fr auto}.bar-t{justify-content:flex-start;padding-left:16px}
   .side{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}
   .main,.foot{margin-left:0}
   .top{flex-wrap:wrap}.tools{margin-left:0}
@@ -316,7 +317,7 @@ input.rg:hover::-moz-range-thumb,input.rg:focus-visible::-moz-range-thumb{backgr
 
 <header class="bar">
   <div></div>
-  <div class="bar-t">Motion Highway</div>
+  <div class="bar-t"><svg class="logo" viewBox="0 0 180 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="26.084" y="0.483398" width="25.5034" height="25.5034" fill="#FFAF01"/><rect x="128.096" width="25.5034" height="25.5034" fill="#FFAF01"/><rect x="51.6836" y="25.9863" width="25.6" height="25.6" fill="#FF8204"/><rect x="102.4" y="25.5034" width="25.6" height="25.6" fill="#FF8204"/><rect x="26.084" y="25.9863" width="25.6" height="25.6" fill="#FF8204"/><rect x="128" y="25.5034" width="25.6" height="25.6" fill="#FF8204"/><rect x="26.084" y="51.5869" width="25.6" height="25.6" fill="#FA500F"/><rect x="128" y="51.1035" width="25.6" height="25.6" fill="#FA500F"/><rect x="51.6836" y="51.5864" width="25.6" height="25.6" fill="#FA500F"/><rect x="102.4" y="51.1035" width="25.6" height="25.6" fill="#FA500F"/><rect x="77.2842" y="51.2002" width="25.117" height="25.6" fill="#FA500F"/><rect x="76.9941" y="76.9932" width="25.5034" height="25.5034" fill="#E51300"/><rect x="25.9873" y="76.8965" width="25.5034" height="25.5034" fill="#E51300"/><rect x="128.193" y="76.4141" width="25.5034" height="25.5034" fill="#E51300"/><rect y="102.4" width="77.283" height="25.6" fill="#C4001D"/><rect x="102.401" y="101.917" width="77.283" height="25.6" fill="#C4001D"/></svg><span>Motion Hub</span></div>
   <div></div>
 </header>
 
@@ -364,7 +365,7 @@ input.rg:hover::-moz-range-thumb,input.rg:focus-visible::-moz-range-thumb{backgr
 </main>
 
 <footer class="foot">
-  <div class="foot-line"><span>Motion Highway — references &amp; explorations</span><span>Mistral AI © 2026</span></div>
+  <div class="foot-line"><span>Motion Hub — references &amp; explorations</span><span>Mistral AI © 2026</span></div>
   <div class="band"><i></i><i></i><i></i><i></i><span class="h" style="top:25%"></span><span class="h" style="top:50%"></span><span class="h" style="top:75%"></span></div>
 </footer>
 
