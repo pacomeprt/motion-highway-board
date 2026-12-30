@@ -137,6 +137,25 @@ button{cursor:pointer;background:none;border:0}
 /* Page drop zone */
 .dropzone{position:fixed;top:var(--bar);right:0;bottom:0;left:var(--side);z-index:15;display:none;align-items:center;justify-content:center;background:color-mix(in srgb,var(--cream) 88%,transparent);border:2px dashed var(--r2);pointer-events:none}
 .dropzone.on{display:flex}
+.card.dropver,.media.dropver{outline:2px dashed var(--r2);outline-offset:-8px}
+.card.dropver::after,.media.dropver::after{content:"Drop to add as " attr(data-nv);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;background:var(--ink);color:var(--cream);padding:9px 14px;font-family:var(--mono);font-size:10px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.thumb .vtag{position:absolute;left:8px;bottom:8px;z-index:2;background:var(--cream);color:var(--ink);padding:3px 6px;font-size:9px;border-radius:2px}
+.vbar{position:absolute;left:12px;top:12px;z-index:3;display:flex;gap:6px;align-items:center}
+.vbar .chips{display:flex;padding:2px;background:var(--cream);border-radius:6px}
+.vbar .chips button{padding:5px 9px;font-family:var(--mono);font-size:9px;text-transform:uppercase;color:var(--mute);border-radius:4px}
+.vbar .chips button.on{background:var(--ink);color:var(--cream)}
+.vbar .chips button:hover:not(.on){color:var(--ink)}
+.vbar .cmpbtn{padding:7px 10px;background:var(--cream);color:var(--ink);border-radius:6px;font-family:var(--mono);font-size:9px;text-transform:uppercase}
+.vbar .cmpbtn.on{background:var(--ink);color:var(--cream)}
+.cmp{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) auto;gap:2px;background:#000}
+.cmp-col{position:relative;min-width:0;min-height:0;background:#000}
+.cmp-col video,.cmp-col img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cmp-l{position:absolute;left:10px;bottom:10px;z-index:2}
+.cmp-l select{background:var(--cream);color:var(--ink);border:0;border-radius:4px;padding:5px 8px;font-family:var(--mono);font-size:9px;text-transform:uppercase;max-width:180px}
+.cmp-bar{grid-column:1/3;display:flex;align-items:center;gap:12px;padding:8px 12px;background:var(--cream);color:var(--ink)}
+.cmp-bar button{padding:5px 10px;border:1px solid var(--line-2);border-radius:4px;font-size:11px}
+.cmp-bar input[type=range]{flex:1;accent-color:var(--ink)}
+.cmp-bar span{color:var(--mute);min-width:70px;text-align:right}
 .dropzone b{display:block;font-family:var(--display);font-weight:500;font-size:48px;letter-spacing:-.035em;text-align:center;line-height:1}
 .dropzone span{display:block;margin-top:12px;color:var(--mute);text-align:center}
 
@@ -337,6 +356,7 @@ input.rg:hover::-moz-range-thumb,input.rg:focus-visible::-moz-range-thumb{backgr
     </div>
     <button class="btn small" id="dlHtml" title="Download this page with every current item baked in">Download index.html</button>
     <input type="file" id="impFile" accept="application/json,.json" hidden>
+    <input type="file" id="verFile" accept="video/*,image/*" multiple hidden>
   </div>
 </aside>
 
@@ -573,6 +593,7 @@ async function readRepoFile(path){                                     // bytes 
   if(gh.token){ try{ const r = await ghApi('/contents/' + path.split('/').map(encodeURIComponent).join('/'), {headers:{Accept:'application/vnd.github.raw+json'}}); if(r.ok) return await r.blob(); }catch(_){} }
   return null;
 }
+const mediaHolder = p => { for(const i of db.items){ if(i.media === p) return i; for(const v of (i.versions||[])) if(v.media === p) return v; } return null; };
 const mediaFailed = p => mediaFail[p] && Date.now() - mediaFail[p] < 30000;
 async function ensureMedia(p){                                         // decrypts an encrypted WIP file into blobs[p] (once)
   if(blobs[p]) return true;
@@ -581,14 +602,15 @@ async function ensureMedia(p){                                         // decryp
     const b = await readRepoFile(p); if(!b) throw new Error('not found');
     const u8 = new Uint8Array(await b.arrayBuffer());
     const plain = await crypto.subtle.decrypt({...AES, iv:u8.subarray(0,12)}, wipx.key, u8.subarray(12));
-    const it = db.items.find(i => i.media === p);
+    const it = mediaHolder(p);
     blobs[p] = URL.createObjectURL(new Blob([plain], {type:(it && it.mime) || ''}));
     return true;
   }catch(e){ mediaFail[p] = Date.now(); return false; }
 }
 const MIMES = {mp4:'video/mp4', mov:'video/quicktime', webm:'video/webm', m4v:'video/mp4', gif:'image/gif', png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', webp:'image/webp', avif:'image/avif', html:'text/html', htm:'text/html'};
 async function wipMigrateMedia(){                                      // plain WIP files -> encrypted copies under random names
-  const todo = db.items.filter(i => i.section === 'wip' && i.media && !i.tool && !isEncMedia(i.media));
+  const owners = new Map(), todo = [];                                 // every media file of the WIP, including older versions
+  for(const it of db.items){ if(it.section !== 'wip' || it.tool) continue; for(const h of (it.versions && it.versions.length ? it.versions : [it])) if(h.media && !isEncMedia(h.media)){ todo.push(h); owners.set(h, it); } }
   const read = [];
   for(const [n,i] of todo.entries()){                                  // pass 1: read everything first, so a failure changes nothing
     toast(`Reading WIP media ${n+1}/${todo.length}…`, 60000);
@@ -604,6 +626,7 @@ async function wipMigrateMedia(){                                      // plain 
     registerFile(np, file);
     i.media = np; i.mime = file.type; i.mediaName = name;
   }
+  for(const it of new Set(owners.values())) if(it.versions) syncTop(it);
 }
 async function wipProtect(password){
   if(!gh.on && !dir) throw new Error('Connect to GitHub first (Sync with GitHub) so the encrypted WIP can be saved.');
@@ -866,9 +889,9 @@ function renderGrid(){
     const p = parse(i.url), nc = (i.comments||[]).length;
     const playable = p.embed || !!i.media || !!i.tool;
     const sub = [nc?`<span class="ccount">${nc} comment${nc>1?'s':''}</span>`:'', i.author?esc(i.author):'', (i.section==='refs'&&!i.url)?'<span class="miss">link missing</span>':''].filter(Boolean).join(' · ');
-    return `<div class="card" tabindex="0" data-id="${i.id}">
+    return `<div class="card" tabindex="0" data-id="${i.id}" data-nv="V${verList(i).length+1}">
       <div class="card-h" title="${esc(placements(i).map(p=>placePath(i.section,p)).join('  +  ')||'Unsorted')}">${placements(i).map((p,n)=> n ? sq(p.cat,p.sub,placePath(i.section,p)) : `<span class="k mono" style="--c:${typeColor(p.cat,p.sub)}">${esc(placeLabel(i.section,p))}</span>`).join('') || '<span class="k mono">Unsorted</span>'}</div>
-      <div class="thumb">${thumbHTML(i)}${playable?`<span class="play">${ic('play')}</span>`:''}</div>
+      <div class="thumb">${thumbHTML(i)}${i.versions&&i.versions.length>1?`<span class="vtag mono">V${i.versions.length}</span>`:''}${playable?`<span class="play">${ic('play')}</span>`:''}</div>
       <div class="meta"><span class="t">${esc(i.title||'Untitled')}</span><div class="sub-l mono">${sub}</div></div>
     </div>`;
   }).join('');
@@ -1530,15 +1553,15 @@ const BG = (function(){
 
 /* ---------- Detail ---------- */
 function openDetail(id){
-  state.open = id; state.view = null;
+  state.open = id; state.view = null; state.ver = null; state.cmp = null;
   $('#detail').classList.add('open'); document.body.style.overflow='hidden';
   renderDetail();
 }
-function closeDetail(){ BG.stop(); state.open=-1; $('#detail').classList.remove('open'); $('#sheet').innerHTML=''; document.body.style.overflow=''; }
+function closeDetail(){ cancelAnimationFrame(state.cmpRaf); BG.stop(); state.open=-1; $('#detail').classList.remove('open'); $('#sheet').innerHTML=''; document.body.style.overflow=''; }
 function step(d){
   const list = filtered(); if(!list.length) return;
   let k = list.findIndex(r=>r.id===state.open); k = (k+d+list.length)%list.length;
-  state.open = list[k].id; state.view = null; renderDetail();
+  state.open = list[k].id; state.view = null; state.ver = null; state.cmp = null; renderDetail();
 }
 function viewsOf(i){
   const p = parse(i.url), v = [];
@@ -1549,20 +1572,29 @@ function viewsOf(i){
   return v;
 }
 function renderDetail(){
-  const i = db.items.find(x=>x.id===state.open); if(!i) return closeDetail();
-  if(i.media && isEncMedia(i.media) && !blobs[i.media] && !mediaFailed(i.media)){                   // decrypt the file first
+  cancelAnimationFrame(state.cmpRaf);
+  const i0 = db.items.find(x=>x.id===state.open); if(!i0) return closeDetail();
+  const vl = verList(i0), nv = vl.length, vi = Math.max(0, Math.min(state.ver ?? nv-1, nv-1));
+  const i = nv > 1 ? {...i0, ...Object.fromEntries(VKEYS.map(k => [k, vl[vi][k]]))} : i0;          // the version being looked at
+  const cmpOn = !!state.cmp && nv > 1 && vl.every(v => v.mediaType !== 'html');
+  const ca = cmpOn ? Math.min(state.cmp.a, nv-1) : 0, cb = cmpOn ? Math.min(state.cmp.b, nv-1) : 0;
+  const need = (cmpOn ? [vl[ca].media, vl[cb].media] : [i.media]).filter(p => p && isEncMedia(p) && !blobs[p] && !mediaFailed(p));
+  if(need.length){                                                                                   // encrypted WIP files: decrypt first
     $('#sheet').innerHTML = `<button class="x" data-close aria-label="Close">${ic('close')}</button><div class="media"><div class="ph" style="position:absolute;inset:0"><span class="mono">Decrypting…</span><b>${esc(i.title||'')}</b></div></div><div class="info"></div>`;
-    ensureMedia(i.media).then(()=>{ if(state.open===i.id) renderDetail(); });
+    Promise.all(need.map(ensureMedia)).then(()=>{ if(state.open===i.id) renderDetail(); });
     return;
   }
   const p = parse(i.url), thumb = i.thumb || p.thumb, views = viewsOf(i);
   if(!views.includes(state.view)) state.view = views[0] || 'none';
   state.loop = null;
-  const isVid = state.view==='media' && isVidItem(i);
+  const cmpShow = cmpOn && state.view==='media';
+  const isVid = !cmpShow && state.view==='media' && isVidItem(i);
   const cardP = ['X','Instagram','Pinterest'].includes(p.platform), card = state.view==='embed' && cardP, dark = false;
   let media = '';
   if(i.media && isEncMedia(i.media) && !blobs[i.media] && state.view==='media'){
     media = `<div class="ph" style="position:absolute;inset:0"><span class="mono">Locked</span><b>Could not decrypt this file</b></div>`;
+  } else if(cmpShow){
+    media = compareHTML(vl, ca, cb);
   } else if(isVid){
     media = `<div class="vwrap"><video id="vid" src="${esc(vsrc(i.media))}" controls autoplay loop playsinline ${thumb?`poster="${esc(thumb)}"`:''}></video><div class="tl" id="tl"><span class="lbl mono">Highlights</span></div></div>
       <div class="loopbadge mono" id="loopb"><span id="loopt"></span><button id="loopx" aria-label="Stop loop">${ic('close',.4)}</button></div>`;
@@ -1585,11 +1617,14 @@ function renderDetail(){
   const sw = views.length>1 ? `<div class="switch">${views.map(v=>`<button data-view="${v}" class="${state.view===v?'on':''}">${VL[v]}</button>`).join('')}</div>` : '';
   const note = (!views.includes('embed') && !views.includes('media') && !views.includes('tool'))
     ? `<span class="note mono">${i.url?esc(platformOf(i))+' can’t be embedded — open the link ↗':'No link or file yet — click Edit'}</span>` : '';
+  const vbar = (state.view==='media' && i.media && mkind(i)!=='html')
+    ? `<div class="vbar">${cmpShow ? '<button class="cmpbtn on" data-cmp>Exit compare</button>'
+      : `<div class="chips">${vl.map((v,k)=>`<button data-ver="${k}" class="${k===vi?'on':''}">V${k+1}</button>`).join('')}<button data-addver title="Add a new version (or drop a file on the card)" aria-label="Add a version">+</button></div>${nv>1&&vl.every(v=>v.mediaType!=='html')?'<button class="cmpbtn" data-cmp>Compare</button>':''}`}</div>` : '';
   const list = filtered(), idx = list.findIndex(x=>x.id===i.id);
   const d = i.date ? new Date(i.date) : null;
   $('#sheet').innerHTML = `
     <button class="x" data-close aria-label="Close">${ic('close')}</button>
-    <div class="media${state.view==='tool'?' tool':''}${card?' emb':''}">${media}${sw}${note}</div>
+    <div class="media${state.view==='tool'?' tool':''}${card?' emb':''}" data-nv="V${nv+1}">${media}${cmpShow?'':sw}${note}${vbar}</div>
     <div class="info">
       <div class="info-scroll">
         ${trailHTML(i)}
@@ -1601,12 +1636,13 @@ function renderDetail(){
           ${d&&!isNaN(d)?`<dt>Date</dt><dd>${d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</dd>`:''}
           ${i.url?`<dt>Link</dt><dd><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.url.replace(/^https?:\/\/(www\.)?/,''))}</a></dd>`:(i.section==='refs'?'<dt>Link</dt><dd><span class="miss">missing</span></dd>':'')}
           ${i.media?`<dt>File</dt><dd>${esc(i.mediaName || i.media)}</dd>`:''}
+          ${nv>1?`<dt>Version</dt><dd>V${vi+1} / ${nv}</dd>`:''}
           <dt>Index</dt><dd>${pad(idx+1)} / ${pad(list.length)}</dd>
         </dl>
         <div class="acts">
           ${i.url?`<a class="btn solid small" href="${esc(i.url)}" target="_blank" rel="noopener">Open on ${esc(platformOf(i))} ↗</a>`:''}
           ${i.media&&mkind(i)==='html'?`<a class="btn solid small" href="${esc(vsrc(i.media))}" target="_blank" rel="noopener">Open full screen ↗</a>`:''}
-          <div class="row"><button class="btn small" data-edit="${i.id}">Edit</button><button class="btn small" data-del="${i.id}">Delete</button></div>
+          <div class="row"><button class="btn small" data-edit="${i.id}">Edit</button><button class="btn small" data-del="${i.id}">Delete</button>${nv>1?`<button class="btn small" data-delver="${vi}">Delete V${vi+1}</button>`:''}</div>
         </div>
         ${i.notes?`<div class="notes">${esc(i.notes)}</div>`:''}
         <div class="coms"><div class="coms-h mono" id="comsH"></div><div id="comList"></div></div>
@@ -1622,8 +1658,77 @@ function renderDetail(){
       </form>
     </div>`;
   renderComments();
+  if(cmpShow) wireCompare();
   if(isVid) wireVideo();
   if(state.view==='tool') BG.start($('#bgc'), $('#bgtool'));
+}
+
+/* ---------- Versions (drop a file on a card to add V2, V3 …; compare two side by side) ----------
+   i.versions = [{media, mediaType, thumb, mime, mediaName, date}, …] (V1 first). Once an item has versions, its own
+   media / thumb / mediaType … always mirror the LAST one, so cards, hover and search keep working untouched. */
+const VKEYS = ['media','mediaType','thumb','mime','mediaName'];
+const pickVer = o => { const v = {}; for(const k of VKEYS) if(o[k] != null && o[k] !== '') v[k] = o[k]; if(o.date) v.date = o.date; return v; };
+const verList = i => (i.versions && i.versions.length) ? i.versions : (i.media ? [pickVer(i)] : []);
+function syncTop(i){ const l = i.versions[i.versions.length-1]; for(const k of VKEYS){ if(l[k] != null) i[k] = l[k]; else delete i[k]; } }
+function syncLast(i){ const l = i.versions[i.versions.length-1]; for(const k of VKEYS){ if(i[k] != null && i[k] !== '') l[k] = i[k]; else delete l[k]; } }
+async function addVersion(id, f){
+  const i = db.items.find(x => x.id === id); if(!i || !f) return;
+  if(!isMedia(f)){ toast('Only videos and images can be added as a version'); return; }
+  const path = mediaPath(i.section, f.name), today = new Date().toISOString().slice(0,10);
+  registerFile(path, f);
+  const kind = mkindOfFile(f);
+  if(!i.media){                                                         // nothing to compare with yet: the file simply becomes the media
+    Object.assign(i, {media:path, mediaType:kind}); if(isEncMedia(path)){ i.mime = f.type; i.mediaName = f.name; }
+    makeThumb(f).then(t => { if(t && !i.thumb){ i.thumb = t; render(); changed(); } });
+    render(); if(state.open === i.id) renderDetail(); changed(`File added to ${i.title || 'item'}`); return;
+  }
+  const v = {media:path, mediaType:kind, mediaName:f.name, date:today}; if(isEncMedia(path) && f.type) v.mime = f.type;
+  if(!i.versions || !i.versions.length) i.versions = [pickVer(i)];
+  i.versions.push(v); syncTop(i);
+  const n = i.versions.length;
+  makeThumb(f).then(t => { if(t){ v.thumb = t; if(i.versions && i.versions[i.versions.length-1] === v) syncTop(i); renderGrid(); if(state.open === i.id) renderDetail(); changed(); } });
+  state.ver = null; state.cmp = null; render(); if(state.open === i.id) renderDetail();
+  changed(`V${n} added to ${i.title || 'item'}`);
+}
+function delVersion(id, idx){
+  const i = db.items.find(x => x.id === id); if(!i || !i.versions || i.versions.length < 2) return;
+  if(!confirm(`Delete V${idx+1} of “${i.title || 'Untitled'}”?`)) return;
+  i.versions.splice(idx, 1); syncTop(i); if(i.versions.length === 1) delete i.versions;
+  state.ver = null; state.cmp = null; render(); renderDetail(); changed('Version deleted');
+}
+function compareHTML(vl, a, b){
+  const opts = sel => vl.map((v,k) => `<option value="${k}" ${k===sel?'selected':''}>V${k+1}${v.mediaName?' · '+esc(v.mediaName):''}</option>`).join('');
+  const el = (v,id) => v.mediaType === 'image' ? `<img id="${id}" src="${esc(vsrc(v.media))}" alt="">` : `<video id="${id}" src="${esc(vsrc(v.media))}" playsinline ${v.thumb?`poster="${esc(v.thumb)}"`:''}></video>`;
+  return `<div class="cmp"><div class="cmp-col">${el(vl[a],'cva')}<label class="cmp-l"><select data-cs="a" aria-label="Left version">${opts(a)}</select></label></div>
+    <div class="cmp-col">${el(vl[b],'cvb')}<label class="cmp-l"><select data-cs="b" aria-label="Right version">${opts(b)}</select></label></div>
+    <div class="cmp-bar" id="cbar"><button type="button" id="cPlay">Pause</button><input id="cSeek" type="range" min="0" max="1000" value="0" aria-label="Seek"><span class="mono" id="cT">0:00</span><button type="button" class="mono" id="cSnd">Sound</button></div></div>`;
+}
+function wireCompare(){                                                  // both videos play together on one clock
+  const A = $('#cva'), B = $('#cvb'); if(!A || !B) return;
+  const vids = [A,B].filter(x => x.tagName === 'VIDEO');
+  if(!vids.length){ $('#cbar').style.display = 'none'; return; }
+  let M = vids[0]; const tag = k => 'V' + ((state.cmp ? state.cmp[k] : 0) + 1);
+  const pickMaster = () => { const m = vids.reduce((a,b) => (b.duration||0) > (a.duration||0) ? b : a, vids[0]); if(m !== M || !M.loop){ M = m; vids.forEach(v => { v.loop = v === M; }); } };   // the longest one drives the clock and loops
+  let snd = vids.includes(A) ? 0 : 1, seeking = false;
+  const sound = () => { A.muted = snd !== 0; B.muted = snd !== 1; $('#cSnd').textContent = snd === 2 ? 'Sound: off' : 'Sound: ' + tag(snd === 0 ? 'a' : 'b'); };
+  const play = () => { vids.forEach(v => v.play().catch(() => { v.muted = true; v.play().catch(()=>{}); })); $('#cPlay').textContent = 'Pause'; };
+  const pause = () => { vids.forEach(v => v.pause()); $('#cPlay').textContent = 'Play'; };
+  sound(); play();
+  const total = () => Math.max(...vids.map(v => v.duration || 0));
+  const tick = () => {
+    pickMaster(); const t = M.currentTime;
+    for(const v of vids){ if(v === M || !v.duration) continue;                                  // a shorter one holds its last frame until the longest loops
+      if(t >= v.duration - 0.04){ if(!v.paused) v.pause(); }
+      else { if(v.paused && !M.paused) v.play().catch(()=>{}); if(!v.seeking && Math.abs(v.currentTime - t) > 0.12) v.currentTime = t; } }
+    const D = total(); if(D && !seeking) $('#cSeek').value = Math.round(Math.min(t, D) / D * 1000);
+    $('#cT').textContent = fmt(t) + ' / ' + fmt(D);
+    state.cmpRaf = requestAnimationFrame(tick);
+  };
+  state.cmpRaf = requestAnimationFrame(tick);
+  $('#cPlay').addEventListener('click', () => M.paused ? play() : pause());
+  $('#cSnd').addEventListener('click', () => { snd = (snd + 1) % 3; sound(); });
+  $('#cSeek').addEventListener('input', e => { seeking = true; const t = e.target.value / 1000 * total(); vids.forEach(v => { v.currentTime = Math.min(t, v.duration || t); }); });
+  $('#cSeek').addEventListener('change', () => { seeking = false; });
 }
 
 /* ---------- Comments ---------- */
@@ -1706,7 +1811,7 @@ function mediaPath(sid, name){
     return r;
   }
   let p = `media/${sid}/${name}`, k = 2;
-  const taken = new Set(db.items.map(i=>i.media).concat(Object.keys(pending)));
+  const taken = new Set(db.items.flatMap(i=>[i.media, ...(i.versions||[]).map(v=>v.media)]).concat(Object.keys(pending)));
   while(taken.has(p)){ const dot=name.lastIndexOf('.'); p = `media/${sid}/${dot>0?name.slice(0,dot):name}-${k++}${dot>0?name.slice(dot):''}`; }
   return p;
 }
@@ -2086,6 +2191,7 @@ function submitEditor(e){
     if(!url && i.platform && i.section==='refs') delete data.platform; // keep original source label
     if(i.tool) data.mediaType = 'tool';
     Object.assign(i,data); Object.keys(i).forEach(k=>i[k]===undefined&&delete i[k]);
+    if(i.versions) syncLast(i);
     closeEditor(); render(); if(state.open>=0) renderDetail(); changed('Saved');
   } else {
     const i={id:nextId(),...data}; Object.keys(i).forEach(k=>i[k]===undefined&&delete i[k]);
@@ -2195,11 +2301,29 @@ $('#form').addEventListener('submit', submitEditor);
 /* Drag files anywhere on the page */
 let dragDepth = 0;
 const hasFiles = e => [...(e.dataTransfer?.types||[])].includes('Files');
-const blocked = () => $('#editor').classList.contains('open') || $('#ghbox').classList.contains('open') || $('#wipbox').classList.contains('open') || state.open>=0;
-document.addEventListener('dragenter', e=>{ if(!hasFiles(e)||blocked()) return; e.preventDefault(); dragDepth++; $('#dzT').textContent='Drop to add to '+dropTargetLabel(); $('#dzS').textContent=S(state.sec).label+' · videos & images'; $('#dropzone').classList.add('on'); });
-document.addEventListener('dragover', e=>{ if(hasFiles(e)) e.preventDefault(); });
-document.addEventListener('dragleave', e=>{ if(!hasFiles(e)||blocked()) return; if(--dragDepth<=0){ dragDepth=0; $('#dropzone').classList.remove('on'); } });
-document.addEventListener('drop', e=>{ if(!hasFiles(e)) return; e.preventDefault(); if(blocked()) return; dragDepth=0; $('#dropzone').classList.remove('on'); addFiles(e.dataTransfer.files); });
+const modalOpen = () => $('#editor').classList.contains('open') || $('#ghbox').classList.contains('open') || $('#wipbox').classList.contains('open');
+const blocked = () => modalOpen() || state.open>=0;
+/* A file dropped ON a card (or on the open item) becomes its next version; anywhere else it creates new items. */
+const verTarget = e => { if(modalOpen()) return null; if(state.open>=0) return e.target.closest?.('#sheet') ? state.open : null; const c = e.target.closest?.('.card'); return c ? +c.dataset.id : null; };
+let dropMark = null;
+const markDrop = el => { if(dropMark === el) return; if(dropMark) dropMark.classList.remove('dropver'); dropMark = el; if(el) el.classList.add('dropver'); };
+document.addEventListener('dragenter', e=>{ if(!hasFiles(e)||modalOpen()) return; e.preventDefault(); dragDepth++; });
+document.addEventListener('dragover', e=>{
+  if(!hasFiles(e)) return; e.preventDefault(); if(modalOpen()) return;
+  const t = verTarget(e), el = t==null ? null : state.open>=0 ? $('#sheet .media') : e.target.closest('.card');
+  markDrop(el);
+  if(el) $('#dropzone').classList.remove('on');
+  else if(state.open<0){ $('#dzT').textContent='Drop to add to '+dropTargetLabel(); $('#dzS').textContent=S(state.sec).label+' · videos & images'; $('#dropzone').classList.add('on'); }
+});
+document.addEventListener('dragleave', e=>{ if(!hasFiles(e)||modalOpen()) return; if(--dragDepth<=0){ dragDepth=0; $('#dropzone').classList.remove('on'); markDrop(null); } });
+document.addEventListener('drop', e=>{
+  if(!hasFiles(e)) return; e.preventDefault(); if(modalOpen()) return;
+  dragDepth=0; $('#dropzone').classList.remove('on'); markDrop(null);
+  const t = verTarget(e), fs = [...e.dataTransfer.files].filter(isMedia);
+  if(t!=null){ if(!fs.length) toast('Only videos and images can be added as a version'); else (async()=>{ for(const f of fs) await addVersion(t, f); })(); return; }
+  if(state.open>=0) return;
+  addFiles(e.dataTransfer.files);
+});
 
 /* Saving / import / export */
 if(!canConnect || location.protocol.startsWith('http')) $('#connectBtn').style.display='none';
@@ -2210,6 +2334,17 @@ $('#wipLockBtn').addEventListener('click', ()=>{ if(wipLock()) closeWip(); });
 $('#wipChangeBtn').addEventListener('click', ()=>openWip('change'));
 $('#wipbox').addEventListener('click', e=>{ if((e.target.id==='wipbox' && downId==='wipbox') || e.target.closest('[data-close]')) closeWip(); });
 document.addEventListener('click', e=>{ if(e.target.closest('[data-unlock]')) openWip('unlock'); });
+$('#detail').addEventListener('click', e=>{
+  const v = e.target.closest('[data-ver]'); if(v){ state.ver = +v.dataset.ver; state.cmp = null; renderDetail(); return; }
+  if(e.target.closest('[data-cmp]')){
+    if(state.cmp) state.cmp = null; else { const i = db.items.find(x=>x.id===state.open), n = i ? verList(i).length : 0; state.cmp = {a:Math.max(0,n-2), b:n-1}; }
+    renderDetail(); return;
+  }
+  if(e.target.closest('[data-addver]')){ $('#verFile').click(); return; }
+  const dv = e.target.closest('[data-delver]'); if(dv) delVersion(state.open, +dv.dataset.delver);
+});
+$('#detail').addEventListener('change', e=>{ const s = e.target.closest('[data-cs]'); if(s && state.cmp){ state.cmp[s.dataset.cs] = +s.value; renderDetail(); } });
+$('#verFile').addEventListener('change', e=>{ const fs = [...e.target.files]; e.target.value = ''; (async()=>{ for(const f of fs) await addVersion(state.open, f); })(); });
 $('#ghform').addEventListener('submit', ghConnect);
 $('#ghOff').addEventListener('click', ghOff);
 $('#ghbox').addEventListener('click', e=>{ if((e.target.id==='ghbox' && downId==='ghbox') || e.target.closest('[data-close]')) closeGh(); });

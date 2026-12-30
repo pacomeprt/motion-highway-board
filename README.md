@@ -14,6 +14,13 @@ References + our own WIP / explorations, in one page.
 
 Files over 100 MB can't go through GitHub's API: add them with GitHub Desktop.
 
+## Versions (V1, V2 … and side-by-side compare)
+
+- Drag a video or image **onto a card** (or onto the open item) and it becomes the next version: V2, V3… The card shows the latest one with a `V3` tag.
+- Open an item: the chips `V1 V2 V3` top left switch version, **+** adds one with a file picker, **Compare** plays two versions side by side on one clock (shared play/seek, pick which versions on each side, sound from one side).
+- A shorter clip holds its last frame until the longest one loops. "Delete V2" removes one version.
+- Works for the encrypted WIP too (every version is encrypted).
+
 ## WIP password (encryption)
 
 The repository is public, so the **WIP / Explorations** section can be encrypted: its data, thumbnails and videos are stored unreadable and only people who know the team password can open them.
