@@ -257,6 +257,8 @@ input.rg:hover::-moz-range-thumb,input.rg:focus-visible::-moz-range-thumb{backgr
 
 /* GitHub sync box */
 .gh-help{font-size:13px;color:var(--ink-2);margin-bottom:12px}
+.locknote{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:6px 20px 14px;color:var(--mute)}
+#wipBtn.on{color:var(--ink)}
 .gh-steps{font-size:13px;color:var(--ink-2);margin:0 0 16px 18px;display:flex;flex-direction:column;gap:6px}
 .gh-steps a{color:inherit}
 .gh-steps b{font-weight:500;color:var(--ink)}
@@ -326,6 +328,7 @@ input.rg:hover::-moz-range-thumb,input.rg:focus-visible::-moz-range-thumb{backgr
     <div class="sync mono" id="sync"><i></i><span id="syncT">Not connected</span></div>
     <button class="btn solid" id="addBtn"><svg class="ic" width="10" height="10" viewBox="0 0 20 20" aria-hidden="true"><use href="#i-plus"></use></svg>Add</button>
     <button class="btn small" id="ghBtn" title="Everything you add is saved straight to GitHub, shared with your teammate">Sync with GitHub</button>
+    <button class="btn small" id="wipBtn" title="Encrypt the WIP section so only people with the password can read it">Protect WIP with a password</button>
     <button class="btn small" id="connectBtn" title="Pick the WEBSITE folder: every change is then saved straight into index.html and media/">Connect project folder</button>
     <div class="foot-row">
       <button class="btn small" id="expJson">Export JSON</button>
@@ -442,6 +445,18 @@ input.rg:hover::-moz-range-thumb,input.rg:focus-visible::-moz-range-thumb{backgr
   </form>
 </div>
 
+<div class="overlay" id="wipbox">
+  <form class="form" id="wipform" autocomplete="off">
+    <button type="button" class="x" data-close aria-label="Close"><svg class="ic" width="11" height="11" viewBox="0 0 22 22" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <h3 id="wipTitle">WIP password</h3>
+    <p class="gh-help" id="wipHelp"></p>
+    <div class="field" id="wipPwF"><label class="mono" for="wipPw" id="wipPwL">Password</label><input id="wipPw" type="password" autocomplete="off" spellcheck="false"></div>
+    <div class="field" id="wipPw2F"><label class="mono" for="wipPw2">Repeat password</label><input id="wipPw2" type="password" autocomplete="off" spellcheck="false"></div>
+    <p class="hint mono" id="wipMsg"></p>
+    <div class="acts"><button type="button" class="btn" id="wipLockBtn">Lock now</button><button type="button" class="btn" id="wipChangeBtn">Change password</button><button type="button" class="btn" data-close>Close</button><button type="submit" class="btn solid" id="wipGo">Unlock</button></div>
+  </form>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <!-- Board data. Rewritten by "Connect project folder" / "Download index.html". On GitHub Pages a board.json next to this file takes over. -->
@@ -457,6 +472,205 @@ const uid = () => Math.random().toString(36).slice(2,8);
 /* Pixel icons (Figma "Arcade (Pixel)" pack) from the sprite at the top of <body>. Sizes = native size × k (k=.5 keeps the 4px pixels crisp at 2px). */
 const ICON = {"chevR": [12, 20], "chevD": [20, 12], "minus": [20, 4], "plus": [20, 20], "close": [22, 22], "arrL": [28, 20], "arrR": [28, 20], "sun": [28, 28], "moon": [28, 28], "play": [12, 20], "dots": [20, 4]};
 const ic = (n,k=.5) => `<svg class="ic" width="${ICON[n][0]*k}" height="${ICON[n][1]*k}" viewBox="0 0 ${ICON[n][0]} ${ICON[n][1]}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+/* WIP-LOCK-START */
+/* ---------- WIP password (client-side encryption) ----------
+   The WIP section (its data, thumbnails and media files) is stored ENCRYPTED in the public repository.
+   A random master key (AES-GCM 256) encrypts everything; the team password (PBKDF2-SHA256, 1 000 000 rounds) only wraps that key,
+   so changing the password never means re-encrypting the videos.
+   Public board.json = { sections, items (references only), wipenc:{ v, iter, salt, wiv, wk, iv, ct } }.
+   In memory, once unlocked, `db` holds the WIP in clear; every write goes through sealBoard(). */
+const wipx = { key:null, wrap:null, wrapMine:null, enc:null, plain:null, protected:false, locked:false };    // wrapMine = new password wrapper not saved yet
+const wipDel = new Set();                 // plain WIP files to delete from the repository after they were re-uploaded encrypted
+const fileMeta = {};                      // media path -> {name,type} of the original file (for files added this session)
+const mediaFail = {};
+const WIP_LABEL = 'WIP / Explorations';
+const te = new TextEncoder(), td = new TextDecoder();
+const u8b64 = u8 => { let s = ''; for(let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000)); return btoa(s); };
+const b64u8 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const AES = {name:'AES-GCM'};
+async function wipKek(password, saltB64, iter){
+  const base = await crypto.subtle.importKey('raw', te.encode(String(password).normalize('NFKC')), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', hash:'SHA-256', salt:b64u8(saltB64), iterations:iter}, base, {...AES, length:256}, false, ['encrypt','decrypt']);
+}
+async function wipWrap(password, master, iter = 1000000){            // -> {iter,salt,wiv,wk}
+  const salt = u8b64(crypto.getRandomValues(new Uint8Array(16))), wiv = crypto.getRandomValues(new Uint8Array(12));
+  const kek = await wipKek(password, salt, iter);
+  const wk = await crypto.subtle.encrypt({...AES, iv:wiv}, kek, await crypto.subtle.exportKey('raw', master));
+  return {iter, salt, wiv:u8b64(wiv), wk:u8b64(new Uint8Array(wk))};
+}
+async function wipUnwrap(password, w){                                 // wrong password -> throws
+  const kek = await wipKek(password, w.salt, w.iter);
+  const raw = await crypto.subtle.decrypt({...AES, iv:b64u8(w.wiv)}, kek, b64u8(w.wk));
+  return crypto.subtle.importKey('raw', raw, AES, true, ['encrypt','decrypt']);
+}
+const wipSaveKey = async () => { try{ localStorage.setItem('mh-wip-key', u8b64(new Uint8Array(await crypto.subtle.exportKey('raw', wipx.key)))); }catch(_){} };
+const wipForgetKey = () => { try{ localStorage.removeItem('mh-wip-key'); }catch(_){} };
+async function wipLoadKey(){ try{ const k = localStorage.getItem('mh-wip-key'); return k ? await crypto.subtle.importKey('raw', b64u8(k), AES, true, ['encrypt','decrypt']) : null; }catch(_){ return null; } }
+const wipPlain = d => JSON.stringify({sections:d.sections.wip, items:d.items.filter(i => i.section === 'wip')});
+async function wipOpenJson(e, key){ return JSON.parse(td.decode(await crypto.subtle.decrypt({...AES, iv:b64u8(e.iv)}, key, b64u8(e.ct)))); }
+async function wipSealJson(d){
+  const plain = wipPlain(d);
+  if(wipx.enc && wipx.plain === plain && wipx.enc.wk === wipx.wrap.wk) return wipx.enc;          // WIP untouched: keep the same bytes (no useless commit noise)
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({...AES, iv}, wipx.key, te.encode(plain)));
+  wipx.plain = plain;
+  return (wipx.enc = {v:2, ...wipx.wrap, iv:u8b64(iv), ct:u8b64(ct)});
+}
+function wipPlaceholder(d){
+  d.sections = d.sections || {};
+  d.sections.wip = {label:(d.sections.wip && d.sections.wip.label) || WIP_LABEL, cats:[]};
+  d.items = d.items.filter(i => i.section !== 'wip');
+  return d;
+}
+function wipAttach(d, payload){
+  const t = normalize({sections:{refs:d.sections.refs, wip:JSON.parse(JSON.stringify(payload.sections))}, items:JSON.parse(JSON.stringify(payload.items || []))});
+  d.sections.wip = t.sections.wip;
+  d.items.push(...t.items.map(i => ({...i, section:'wip'})));
+  return d;
+}
+const wrapOf = e => ({iter:e.iter, salt:e.salt, wiv:e.wiv, wk:e.wk});
+/* public form -> what the app uses (WIP decrypted when the key is known, otherwise an empty "locked" WIP) */
+async function openBoard(pub){
+  const d = normalize(pub), e = d.wipenc; delete d.wipenc;
+  if(!e){                                                          // plain board (or my own first save of a just-protected WIP: keep the protection on)
+    if(!(wipx.protected && wipx.key)){ wipx.enc = null; wipx.wrap = null; wipx.protected = false; wipx.locked = false; wipx.plain = null; }
+    return d;
+  }
+  wipx.enc = e; wipx.wrap = wipx.wrapMine || wrapOf(e); wipx.protected = true;
+  const key = wipx.key || await wipLoadKey();
+  if(key){
+    try{ const payload = await wipOpenJson(e, key); wipx.key = key; wipAttach(d, payload); wipx.locked = false; wipx.plain = wipPlain(d); return d; }
+    catch(_){ wipx.key = null; wipForgetKey(); }
+  }
+  wipx.locked = true;
+  return wipPlaceholder(d);
+}
+/* app form -> what is written to board.json / index.html */
+async function sealBoard(d){
+  if(!wipx.protected) return d;
+  const pub = {...d, items:d.items.filter(i => i.section !== 'wip'), sections:{...d.sections, wip:{label:(d.sections.wip && d.sections.wip.label) || WIP_LABEL}}};
+  pub.wipenc = wipx.locked ? wipx.enc : await wipSealJson(d);
+  return pub;
+}
+async function wipApply(key){                                          // unlock the board currently in memory
+  const payload = await wipOpenJson(wipx.enc, key);
+  wipx.key = key; wipAttach(db, payload); if(gh.base) wipAttach(gh.base, payload);
+  wipx.locked = false; wipx.plain = wipPlain(db); render();
+}
+/* ----- media files ----- */
+const isEncMedia = p => /^media\/wip\/[a-z0-9]+\.bin$/.test(p || '');
+async function encBlob(blob){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  return new Blob([iv, await crypto.subtle.encrypt({...AES, iv}, wipx.key, await blob.arrayBuffer())]);
+}
+async function dirParent(path){ const parts = path.split('/'); let h = dir; for(const p of parts.slice(0,-1)) h = await h.getDirectoryHandle(p); return [h, parts[parts.length-1]]; }
+async function readFromDir(path){ const [h,n] = await dirParent(path); return (await h.getFileHandle(n)).getFile(); }
+async function removeFromDir(path){ const [h,n] = await dirParent(path); await h.removeEntry(n); }
+async function readRepoFile(path){                                     // bytes of a published file: project folder, then the site, then the GitHub API
+  if(dir){ try{ return await readFromDir(path); }catch(_){} }
+  try{ const r = await fetch(path); if(r.ok) return await r.blob(); }catch(_){}
+  if(gh.token){ try{ const r = await ghApi('/contents/' + path.split('/').map(encodeURIComponent).join('/'), {headers:{Accept:'application/vnd.github.raw+json'}}); if(r.ok) return await r.blob(); }catch(_){} }
+  return null;
+}
+const mediaFailed = p => mediaFail[p] && Date.now() - mediaFail[p] < 30000;
+async function ensureMedia(p){                                         // decrypts an encrypted WIP file into blobs[p] (once)
+  if(blobs[p]) return true;
+  if(mediaFailed(p) || !wipx.key) return false;
+  try{
+    const b = await readRepoFile(p); if(!b) throw new Error('not found');
+    const u8 = new Uint8Array(await b.arrayBuffer());
+    const plain = await crypto.subtle.decrypt({...AES, iv:u8.subarray(0,12)}, wipx.key, u8.subarray(12));
+    const it = db.items.find(i => i.media === p);
+    blobs[p] = URL.createObjectURL(new Blob([plain], {type:(it && it.mime) || ''}));
+    return true;
+  }catch(e){ mediaFail[p] = Date.now(); return false; }
+}
+const MIMES = {mp4:'video/mp4', mov:'video/quicktime', webm:'video/webm', m4v:'video/mp4', gif:'image/gif', png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', webp:'image/webp', avif:'image/avif', html:'text/html', htm:'text/html'};
+async function wipMigrateMedia(){                                      // plain WIP files -> encrypted copies under random names
+  const todo = db.items.filter(i => i.section === 'wip' && i.media && !i.tool && !isEncMedia(i.media));
+  const read = [];
+  for(const [n,i] of todo.entries()){                                  // pass 1: read everything first, so a failure changes nothing
+    toast(`Reading WIP media ${n+1}/${todo.length}…`, 60000);
+    const b = pending[i.media] || await readRepoFile(i.media);
+    if(!b) throw new Error(`Could not read ${i.media}. Open the site on GitHub Pages (or connect the project folder) to protect the existing videos.`);
+    read.push([i, b]);
+  }
+  for(const [n,[i,b]] of read.entries()){                              // pass 2: encrypted copies
+    const old = i.media, name = old.split('/').pop(), ext = name.split('.').pop().toLowerCase();
+    const file = new File([b], name, {type:b.type || MIMES[ext] || 'application/octet-stream'});
+    const np = mediaPath('wip', name);
+    if(pending[old]){ delete pending[old]; } else wipDel.add(old);
+    registerFile(np, file);
+    i.media = np; i.mime = file.type; i.mediaName = name;
+  }
+}
+async function wipProtect(password){
+  if(!gh.on && !dir) throw new Error('Connect to GitHub first (Sync with GitHub) so the encrypted WIP can be saved.');
+  const master = await crypto.subtle.generateKey({...AES, length:256}, true, ['encrypt','decrypt']);
+  const wrap = await wipWrap(password, master);
+  const prev = {...wipx};
+  Object.assign(wipx, {key:master, wrap, protected:true, locked:false, enc:null, plain:null});
+  try{ await wipMigrateMedia(); }catch(e){ Object.assign(wipx, prev); throw e; }
+  await wipSaveKey();
+}
+/* ----- dialog ----- */
+let wipMode = null;
+function updateWipUi(){
+  const b = $('#wipBtn'); if(!b) return;
+  b.textContent = !wipx.protected ? 'Protect WIP with a password' : wipx.locked ? 'Unlock WIP' : 'WIP password…';
+  b.classList.toggle('on', wipx.protected && !wipx.locked);
+}
+function openWip(mode){
+  wipMode = mode;
+  const set = mode === 'protect' || mode === 'change';
+  $('#wipTitle').textContent = {unlock:'Unlock WIP', protect:'Protect WIP with a password', change:'Change the WIP password', menu:'WIP password'}[mode];
+  $('#wipHelp').textContent = {
+    unlock:'The WIP / Explorations section is encrypted. Enter the team password (it is remembered in this browser until you lock it).',
+    protect:'Everything in WIP (data, thumbnails, videos) is encrypted in the repository with this password. Choose a long one (12+ characters, ideally a phrase of random words) and share it with your teammate privately. If it is lost, the WIP cannot be recovered. Existing WIP videos are re-uploaded encrypted and the plain files are deleted (older versions stay in the Git history).',
+    change:'Choose the new password. Videos stay as they are: only the key wrapper changes. People who already unlocked the WIP keep access in their browser.',
+    menu:'The WIP is unlocked in this browser.'
+  }[mode];
+  $('#wipPwF').style.display = mode === 'menu' ? 'none' : '';
+  $('#wipPw2F').style.display = set ? '' : 'none';
+  $('#wipPw').value = ''; $('#wipPw2').value = ''; $('#wipMsg').textContent = '';
+  $('#wipLockBtn').style.display = mode === 'menu' ? '' : 'none';
+  $('#wipChangeBtn').style.display = mode === 'menu' ? '' : 'none';
+  $('#wipGo').style.display = mode === 'menu' ? 'none' : '';
+  $('#wipGo').textContent = {unlock:'Unlock', protect:'Protect', change:'Change password'}[mode] || '';
+  $('#wipPwL').textContent = set ? 'New password' : 'Password';
+  $('#wipbox').classList.add('open'); setTimeout(() => $('#wipPw').focus(), 50);
+}
+function closeWip(){ $('#wipbox').classList.remove('open'); }
+function wipLock(){
+  if(state.dirty || gh.busy){ $('#wipMsg').textContent = 'Wait for the save to finish, then lock.'; return false; }
+  closeDetail(); wipx.key = null; wipx.plain = null; wipForgetKey(); wipx.locked = true;
+  wipPlaceholder(db); if(gh.base) wipPlaceholder(gh.base);
+  render(); updateSync(); toast('WIP locked'); return true;
+}
+async function wipSubmit(e){
+  e.preventDefault();
+  const pw = $('#wipPw').value, msg = $('#wipMsg'), go = $('#wipGo');
+  if(wipMode === 'menu') return;
+  const set = wipMode === 'protect' || wipMode === 'change';
+  if(set){
+    if(pw.length < 12){ msg.textContent = 'At least 12 characters.'; return; }
+    if(pw !== $('#wipPw2').value){ msg.textContent = 'The two passwords differ.'; return; }
+  } else if(!pw){ return; }
+  go.disabled = true; msg.textContent = wipMode === 'unlock' ? 'Checking…' : 'Encrypting…';
+  try{
+    if(wipMode === 'unlock'){
+      let key; try{ key = await wipUnwrap(pw, wipx.wrap); }catch(_){ msg.textContent = 'Wrong password.'; return; }
+      await wipApply(key); await wipSaveKey(); closeWip(); toast('WIP unlocked');
+    } else if(wipMode === 'protect'){
+      await wipProtect(pw); closeWip(); render(); changed('WIP protected');
+    } else if(wipMode === 'change'){
+      wipx.wrap = wipx.wrapMine = await wipWrap(pw, wipx.key); closeWip(); changed('WIP password changed');
+    }
+  }catch(err){ msg.textContent = err.message || 'Failed'; }
+  finally{ go.disabled = false; }
+}
+/* WIP-LOCK-END */
+
 const SECS = ['refs','wip'];
 const SONIC_SUBS = [{id:'branding',label:'Sonic branding'},{id:'design',label:'Sound design'},{id:'interactions',label:'Interactions'}];
 
@@ -493,7 +707,11 @@ function normalize(d){
   return d;
 }
 
-let db = normalize(JSON.parse($('#board-data').textContent));
+let db = (() => {                      // embedded snapshot; a protected WIP starts locked and is unlocked below if this browser knows the key
+  const d = normalize(JSON.parse($('#board-data').textContent)), e = d.wipenc; delete d.wipenc;
+  if(e){ Object.assign(wipx, {enc:e, wrap:wrapOf(e), protected:true, locked:true}); wipPlaceholder(d); }
+  return d;
+})();
 let state = {sec:'refs', cat:'all', sub:null, q:'', open:-1, view:null, editing:null, img:null, mediaType:null, author:'', loop:null, dirty:false};
 const expanded = new Set();   // "section|category" keys whose subcategories are unfolded in the sidebar
 const blobs = {};        // media path -> object URL (files added this session)
@@ -573,6 +791,7 @@ function filtered(){
 function renderNav(){
   $('#nav').innerHTML = SECS.map(sid=>{
     const sec = S(sid), items = db.items.filter(i=>i.section===sid);
+    if(sid==='wip' && wipx.locked) return `<div class="sec"><div class="sec-h mono"><span>${esc(sec.label)}</span></div><div class="locknote"><span class="mono">Locked · password protected</span><button class="btn small" data-unlock>Unlock</button></div></div>`;
     const cur = [state.sec,state.cat,state.sub||''].join('|');
     const blank = '<span class="tg"></span>';
     const row = (cls, go, label, n, menu, lead) => {
@@ -613,10 +832,11 @@ function renderHead(list){
 function thumbHTML(i){
   const p = parse(i.url), src = i.thumb || p.thumb;
   const isVid = isVidItem(i);
-  const hov = isVid ? `<video class="hov" data-src="${esc(vsrc(i.media))}" muted loop playsinline preload="none"></video>` : '';
+  const enc = isEncMedia(i.media) && !blobs[i.media];        // encrypted file: decrypted on demand (hover / open), never put in src as is
+  const hov = isVid ? `<video class="hov" ${enc?`data-enc="${esc(i.media)}"`:`data-src="${esc(vsrc(i.media))}"`} muted loop playsinline preload="none"></video>` : '';
   if(src) return `<img src="${esc(src)}" alt="" loading="lazy">` + hov;
-  if(i.media && i.mediaType==='image') return `<img src="${esc(vsrc(i.media))}" alt="" loading="lazy">`;
-  if(isVid) return `<video src="${esc(vsrc(i.media))}#t=0.5" muted loop playsinline preload="metadata"></video>`;
+  if(!enc && i.media && i.mediaType==='image') return `<img src="${esc(vsrc(i.media))}" alt="" loading="lazy">`;
+  if(!enc && isVid) return `<video src="${esc(vsrc(i.media))}#t=0.5" muted loop playsinline preload="metadata"></video>`;
   if(p.kind==='video') return `<video src="${esc(i.url)}" muted loop playsinline preload="metadata"></video>`;
   return `<div class="ph"><span class="mono">${esc(platformOf(i))}</span><b>${esc(i.title||'Untitled')}</b></div>`;
 }
@@ -631,6 +851,11 @@ function trailHTML(i){
 function renderGrid(){
   const list = filtered();
   renderHead(list);
+  if(state.sec==='wip' && wipx.locked){
+    $('#count').textContent = 'Locked';
+    $('#grid').innerHTML = `<div class="empty"><b>WIP is locked</b>This section is encrypted. Enter the team password to see it.<br><br><button class="btn solid" data-unlock>Unlock WIP</button></div>`;
+    return;
+  }
   if(!list.length){
     const where = esc(dropTargetLabel());
     $('#grid').innerHTML = `<div class="empty"><b>Nothing here yet</b>${state.q?'No results for this search.':`Drag &amp; drop videos or images anywhere on this page to add them to ${where},<br>or use “+ Add”.`}</div>`;
@@ -1324,13 +1549,20 @@ function viewsOf(i){
 }
 function renderDetail(){
   const i = db.items.find(x=>x.id===state.open); if(!i) return closeDetail();
+  if(i.media && isEncMedia(i.media) && !blobs[i.media] && !mediaFailed(i.media)){                   // decrypt the file first
+    $('#sheet').innerHTML = `<button class="x" data-close aria-label="Close">${ic('close')}</button><div class="media"><div class="ph" style="position:absolute;inset:0"><span class="mono">Decrypting…</span><b>${esc(i.title||'')}</b></div></div><div class="info"></div>`;
+    ensureMedia(i.media).then(()=>{ if(state.open===i.id) renderDetail(); });
+    return;
+  }
   const p = parse(i.url), thumb = i.thumb || p.thumb, views = viewsOf(i);
   if(!views.includes(state.view)) state.view = views[0] || 'none';
   state.loop = null;
   const isVid = state.view==='media' && isVidItem(i);
   const cardP = ['X','Instagram','Pinterest'].includes(p.platform), card = state.view==='embed' && cardP, dark = false;
   let media = '';
-  if(isVid){
+  if(i.media && isEncMedia(i.media) && !blobs[i.media] && state.view==='media'){
+    media = `<div class="ph" style="position:absolute;inset:0"><span class="mono">Locked</span><b>Could not decrypt this file</b></div>`;
+  } else if(isVid){
     media = `<div class="vwrap"><video id="vid" src="${esc(vsrc(i.media))}" controls autoplay loop playsinline ${thumb?`poster="${esc(thumb)}"`:''}></video><div class="tl" id="tl"><span class="lbl mono">Highlights</span></div></div>
       <div class="loopbadge mono" id="loopb"><span id="loopt"></span><button id="loopx" aria-label="Stop loop">${ic('close',.4)}</button></div>`;
   } else if(state.view==='tool'){
@@ -1367,7 +1599,7 @@ function renderDetail(){
           ${i.author?`<dt>By</dt><dd>${esc(i.author)}</dd>`:''}
           ${d&&!isNaN(d)?`<dt>Date</dt><dd>${d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</dd>`:''}
           ${i.url?`<dt>Link</dt><dd><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.url.replace(/^https?:\/\/(www\.)?/,''))}</a></dd>`:(i.section==='refs'?'<dt>Link</dt><dd><span class="miss">missing</span></dd>':'')}
-          ${i.media?`<dt>File</dt><dd>${esc(i.media)}</dd>`:''}
+          ${i.media?`<dt>File</dt><dd>${esc(i.mediaName || i.media)}</dd>`:''}
           <dt>Index</dt><dd>${pad(idx+1)} / ${pad(list.length)}</dd>
         </dl>
         <div class="acts">
@@ -1468,6 +1700,10 @@ function addComment(){
 /* ---------- Media files ---------- */
 const isMedia = f => f && (f.type.startsWith('video/') || f.type.startsWith('image/') || isHtmlFile(f));
 function mediaPath(sid, name){
+  if(sid==='wip' && wipx.protected && !wipx.locked){                    // protected WIP: random file names, content encrypted when written
+    let r; do{ r = `media/wip/${uid()}${uid()}${uid()}.bin`; }while(pending[r] || db.items.some(i=>i.media===r));
+    return r;
+  }
   let p = `media/${sid}/${name}`, k = 2;
   const taken = new Set(db.items.map(i=>i.media).concat(Object.keys(pending)));
   while(taken.has(p)){ const dot=name.lastIndexOf('.'); p = `media/${sid}/${dot>0?name.slice(0,dot):name}-${k++}${dot>0?name.slice(dot):''}`; }
@@ -1492,12 +1728,13 @@ function makeThumb(file){
   });
 }
 function registerFile(path, file){
+  fileMeta[path] = {name:file.name, type:file.type};
   blobs[path] = URL.createObjectURL(file);
   pending[path] = file;
   if(dir) writeFile(path, file).then(()=>{ delete pending[path]; updateSync(); }).catch(err=>toast('Could not write '+path+': '+err.message));
 }
 function dropTarget(){
-  const sid = state.sec;
+  const sid = (state.sec==='wip' && wipx.locked) ? 'refs' : state.sec;
   const cid = state.cat!=='all' ? state.cat : (S(sid).cats[0]?.id || null);
   return {sid, cid, sbid: state.cat!=='all' ? state.sub : null};
 }
@@ -1515,6 +1752,7 @@ function addFiles(files){
     if(state.author && sid==='wip') item.author = state.author;
     db.items.unshift(item);
     registerFile(path, f);
+    if(isEncMedia(path)){ item.mime = f.type; item.mediaName = f.name; }
     makeThumb(f).then(t=>{ if(t){ item.thumb=t; renderGrid(); changed(); } });
   });
   render(); changed(`${files.length} file${files.length>1?'s':''} added to ${dropTargetLabel()}`);
@@ -1523,13 +1761,14 @@ function addFiles(files){
 /* ---------- Saving (File System Access API) ---------- */
 const canConnect = 'showDirectoryPicker' in window;
 async function writeFile(path, data){
+  if(isEncMedia(path) && data instanceof Blob) data = await encBlob(data);
   const parts = path.split('/'); let h = dir;
   for(const p of parts.slice(0,-1)) h = await h.getDirectoryHandle(p,{create:true});
   const fh = await h.getFileHandle(parts[parts.length-1],{create:true});
   const w = await fh.createWritable(); await w.write(data); await w.close();
 }
-function buildHtml(d=db){
-  const json = JSON.stringify(d).replace(/</g,'\\u003c');
+function buildHtml(pub){
+  const json = JSON.stringify(pub).replace(/</g,'\\u003c');
   return PRISTINE.replace(/(<script type="application\/json" id="board-data">)[\s\S]*?(<\/script>)/, (_,a,b)=>a+json+b);
 }
 let saveT = null, lastSaved = null;
@@ -1543,8 +1782,11 @@ async function saveToFolder(){
   if(!dir) return;
   try{
     for(const [p,f] of Object.entries(pending)){ await writeFile(p,f); delete pending[p]; }
-    await writeFile('index.html', buildHtml());
-    await writeFile('board.json', JSON.stringify(db));
+    for(const p of [...wipDel]){ try{ await removeFromDir(p); }catch(_){} wipDel.delete(p); }
+    const pub = await sealBoard(db);
+    await writeFile('index.html', buildHtml(pub));
+    await writeFile('board.json', JSON.stringify(pub));
+    if(wipx.wrapMine && wipx.wrap === wipx.wrapMine) wipx.wrapMine = null;
     state.dirty = false; lastSaved = new Date(); updateSync();
   }catch(err){ toast('Save failed: '+err.message); dir=null; updateSync(); }
 }
@@ -1557,6 +1799,7 @@ async function connect(){
   }catch(err){ if(err.name!=='AbortError') toast('Could not connect: '+err.message); }
 }
 function updateSync(){
+  updateWipUi();
   const el=$('#sync'), t=$('#syncT'); el.className='sync mono';
   $('#ghBtn').textContent = gh.on ? 'GitHub connected ✓' : 'Sync with GitHub';
   const web = location.protocol.startsWith('http');
@@ -1650,20 +1893,22 @@ async function ghSave(){
       const head = (await ghJson(`/git/ref/heads/${GH.branch}`)).object.sha;
       const baseTree = (await ghJson(`/git/commits/${head}`)).tree.sha;
       const txt = await ghText(`/contents/board.json?ref=${head}`);
-      const latest = txt ? normalize(JSON.parse(txt)) : null;
+      const latest = txt ? await openBoard(JSON.parse(txt)) : null;
       const merged = latest ? mergeBoards(gh.base || latest, db, latest) : jclone(db);
-      const sent = Object.keys(pending);
-      const files = [{path:'board.json', text:JSON.stringify(merged)}, {path:'index.html', text:buildHtml(merged)}, ...sent.map(p=>({path:p, file:pending[p]}))];
+      const pub = await sealBoard(merged);
+      const sent = Object.keys(pending), dels = [...wipDel];
+      const files = [{path:'board.json', text:JSON.stringify(pub)}, {path:'index.html', text:buildHtml(pub)}, ...sent.map(p=>({path:p, file:pending[p]}))];
       const tree = [];
       for(const f of files){
         let sha;
         if(f.file){
           const c = gh.blobs[f.path];
           if(c && c.file===f.file) sha = c.sha;
-          else { sha = (await ghJson('/git/blobs',{method:'POST', body:JSON.stringify({content:await fileB64(f.file), encoding:'base64'})})).sha; gh.blobs[f.path] = {file:f.file, sha}; }
+          else { sha = (await ghJson('/git/blobs',{method:'POST', body:JSON.stringify({content:await fileB64(isEncMedia(f.path) ? await encBlob(f.file) : f.file), encoding:'base64'})})).sha; gh.blobs[f.path] = {file:f.file, sha}; }
         } else sha = (await ghJson('/git/blobs',{method:'POST', body:JSON.stringify({content:f.text, encoding:'utf-8'})})).sha;
         tree.push({path:f.path, mode:'100644', type:'blob', sha});
       }
+      for(const p of dels) tree.push({path:p, mode:'100644', type:'blob', sha:null});            // plain WIP files replaced by encrypted ones
       const t = await ghJson('/git/trees',{method:'POST', body:JSON.stringify({base_tree:baseTree, tree})});
       const msg = 'Board: ' + (gh.msg || 'update') + (state.author ? ' — ' + state.author : '');
       const c = await ghJson('/git/commits',{method:'POST', body:JSON.stringify({message:msg, tree:t.sha, parents:[head]})});
@@ -1674,7 +1919,9 @@ async function ghSave(){
         throw e;
       }
       gh.base = jclone(merged);
+      if(wipx.wrapMine && wipx.wrap === wipx.wrapMine) wipx.wrapMine = null;
       sent.forEach(p => { delete pending[p]; delete gh.blobs[p]; });
+      dels.forEach(p => wipDel.delete(p));
       if((state.rev || 0) === rev){ db = merged; state.dirty = false; render(); }
       else gh.again = true;                                                          // edited while saving: one more round
       gh.last = new Date(); gh.msg = '';
@@ -1701,9 +1948,11 @@ async function ghPull(){
     if(gh.on){ const head = (await ghJson(`/git/ref/heads/${GH.branch}`)).object.sha; txt = await ghText(`/contents/board.json?ref=${head}`); }
     else if(location.protocol.startsWith('http')){ const r = await fetch('board.json?t='+Date.now(), {cache:'no-store'}); txt = r.ok ? await r.text() : null; }
     if(!txt || state.dirty || gh.busy) return;
-    const d = normalize(JSON.parse(txt));
-    if(gh.base && jsame(d, gh.base)) return;
-    db = d; gh.base = jclone(d); render();
+    const was = wipx.locked, d = await openBoard(JSON.parse(txt));
+    if(state.dirty || gh.busy) return;
+    if(!was && wipx.locked) toast('The WIP password was changed: unlock the WIP again', 6000);
+    if(gh.base && jsame(d, gh.base)) { updateSync(); return; }
+    db = d; gh.base = jclone(d); render(); updateSync();
   }catch(e){
     if(gh.on && (e.status===401 || e.status===403)){ gh.err = 'GitHub refused the token — reconnect'; updateSync(); }
   }
@@ -1772,7 +2021,7 @@ function openEditor(id){
   const sid = i ? i.section : t.sid;
   $('#formTitle').textContent = i ? 'Edit' : (sid==='wip'?'New WIP':'New reference');
   $('#saveBtn').textContent = i ? 'Save' : 'Add';
-  $('#fSec').innerHTML = SECS.map(s=>`<option value="${s}">${esc(S(s).label)}</option>`).join('');
+  $('#fSec').innerHTML = SECS.filter(s=>!(s==='wip' && wipx.locked)).map(s=>`<option value="${s}">${esc(S(s).label)}</option>`).join('');
   $('#fSec').value = sid;
   fillCats(sid, i ? (i.cat||'') : t.cid);
   fillSubs(sid, $('#fCat').value, i ? i.sub : t.sbid);
@@ -1798,7 +2047,7 @@ function updateTdrop(){
 }
 function updateMdrop(){
   const v=$('#fMedia').value.trim();
-  $('#mdrop').innerHTML = v ? `<span><b style="color:var(--ink)">${esc(v.split('/').pop())}</b><br>click or drop to replace</span>` : '<span>Drop your export (.mp4, .mov, .gif, .png…) or click to pick it</span>';
+  $('#mdrop').innerHTML = v ? `<span><b style="color:var(--ink)">${esc((fileMeta[v] && fileMeta[v].name) || (db.items.find(x=>x.media===v) || {}).mediaName || v.split('/').pop())}</b><br>click or drop to replace</span>` : '<span>Drop your export (.mp4, .mov, .gif, .png…) or click to pick it</span>';
   $('#mhint').textContent = !v ? 'Stored in the media folder next to index.html.'
     : pending[v] ? (dir ? 'Will be copied into the project folder.' : 'Connect the project folder (or copy this file into '+v.split('/').slice(0,-1).join('/')+'/) to keep it.')
     : 'Path relative to index.html.';
@@ -1829,6 +2078,7 @@ function submitEditor(e){
     media, mediaType: media ? (state.mediaType || (/\.html?$/i.test(media)?'html':/\.(png|jpe?g|gif|webp|avif)$/i.test(media)?'image':'video')) : '',
   };
   if(url) data.platform = p.platform;
+  if(isEncMedia(media) && fileMeta[media]){ data.mime = fileMeta[media].type; data.mediaName = fileMeta[media].name; }
   ['url','notes','author','date','media','mediaType'].forEach(k=>{ if(!data[k]) data[k]=undefined; });
   if(state.editing!=null){
     const i=db.items.find(x=>x.id===state.editing);
@@ -1860,9 +2110,14 @@ document.addEventListener('click', e=>{ if(!e.target.closest('#menu')) closeMenu
 
 $('#grid').addEventListener('click', e=>{ const c=e.target.closest('.card'); if(c) openDetail(+c.dataset.id); });
 $('#grid').addEventListener('keydown', e=>{ if(e.key==='Enter'){ const c=e.target.closest('.card'); if(c) openDetail(+c.dataset.id); } });
-$('#grid').addEventListener('mouseover', e=>{
+$('#grid').addEventListener('mouseover', async e=>{
   const v=e.target.closest('.card')?.querySelector('video'); if(!v) return;
-  if(v.dataset.src && !v.getAttribute('src')){ v.src=v.dataset.src; v.addEventListener('playing',()=>v.classList.add('ready'),{once:true}); }
+  if(v.dataset.enc && !v.getAttribute('src')){
+    if(v.dataset.wait) return; v.dataset.wait = '1';
+    const ok = await ensureMedia(v.dataset.enc); delete v.dataset.wait;
+    if(!ok || !v.isConnected || !v.closest('.card:hover')) return;
+    v.src = blobs[v.dataset.enc]; v.addEventListener('playing',()=>v.classList.add('ready'),{once:true});
+  } else if(v.dataset.src && !v.getAttribute('src')){ v.src=v.dataset.src; v.addEventListener('playing',()=>v.classList.add('ready'),{once:true}); }
   v.muted = false;                                            // sound on hover; if the browser refuses (no click on the page yet), fall back to silent
   v.play().catch(()=>{ v.muted = true; v.play().catch(()=>{}); });
 });
@@ -1892,6 +2147,7 @@ $('#detail').addEventListener('submit', e=>{ if(e.target.id==='cform'){ e.preven
 $('#prev').addEventListener('click', ()=>step(-1));
 $('#next').addEventListener('click', ()=>step(1));
 document.addEventListener('keydown', e=>{
+  if($('#wipbox').classList.contains('open')){ if(e.key==='Escape') closeWip(); return; }
   if($('#ghbox').classList.contains('open')){ if(e.key==='Escape') closeGh(); return; }
   if($('#editor').classList.contains('open')){ if(e.key==='Escape') closeEditor(); return; }
   if(state.open<0) return;
@@ -1938,7 +2194,7 @@ $('#form').addEventListener('submit', submitEditor);
 /* Drag files anywhere on the page */
 let dragDepth = 0;
 const hasFiles = e => [...(e.dataTransfer?.types||[])].includes('Files');
-const blocked = () => $('#editor').classList.contains('open') || $('#ghbox').classList.contains('open') || state.open>=0;
+const blocked = () => $('#editor').classList.contains('open') || $('#ghbox').classList.contains('open') || $('#wipbox').classList.contains('open') || state.open>=0;
 document.addEventListener('dragenter', e=>{ if(!hasFiles(e)||blocked()) return; e.preventDefault(); dragDepth++; $('#dzT').textContent='Drop to add to '+dropTargetLabel(); $('#dzS').textContent=S(state.sec).label+' · videos & images'; $('#dropzone').classList.add('on'); });
 document.addEventListener('dragover', e=>{ if(hasFiles(e)) e.preventDefault(); });
 document.addEventListener('dragleave', e=>{ if(!hasFiles(e)||blocked()) return; if(--dragDepth<=0){ dragDepth=0; $('#dropzone').classList.remove('on'); } });
@@ -1947,12 +2203,18 @@ document.addEventListener('drop', e=>{ if(!hasFiles(e)) return; e.preventDefault
 /* Saving / import / export */
 if(!canConnect || location.protocol.startsWith('http')) $('#connectBtn').style.display='none';
 $('#ghBtn').addEventListener('click', openGh);
+$('#wipBtn').addEventListener('click', ()=>openWip(!wipx.protected ? 'protect' : wipx.locked ? 'unlock' : 'menu'));
+$('#wipform').addEventListener('submit', wipSubmit);
+$('#wipLockBtn').addEventListener('click', ()=>{ if(wipLock()) closeWip(); });
+$('#wipChangeBtn').addEventListener('click', ()=>openWip('change'));
+$('#wipbox').addEventListener('click', e=>{ if((e.target.id==='wipbox' && downId==='wipbox') || e.target.closest('[data-close]')) closeWip(); });
+document.addEventListener('click', e=>{ if(e.target.closest('[data-unlock]')) openWip('unlock'); });
 $('#ghform').addEventListener('submit', ghConnect);
 $('#ghOff').addEventListener('click', ghOff);
 $('#ghbox').addEventListener('click', e=>{ if((e.target.id==='ghbox' && downId==='ghbox') || e.target.closest('[data-close]')) closeGh(); });
 $('#connectBtn').addEventListener('click', connect);
-$('#dlHtml').addEventListener('click', ()=>{
-  download('index.html', buildHtml(), 'text/html');
+$('#dlHtml').addEventListener('click', async ()=>{
+  download('index.html', buildHtml(await sealBoard(db)), 'text/html');
   const np=Object.keys(pending).length;
   toast('index.html downloaded' + (np?` — also copy ${np} new media file${np>1?'s':''} into media/`:''));
 });
@@ -1961,7 +2223,8 @@ $('#impJson').addEventListener('click', ()=>$('#impFile').click());
 $('#impFile').addEventListener('change', e=>{
   const f=e.target.files[0]; if(!f) return;
   f.text().then(t=>{
-    const d=normalize(JSON.parse(t));
+    const d=normalize(JSON.parse(t)); delete d.wipenc;
+    if(wipx.locked){ d.items = d.items.filter(i=>i.section!=='wip'); d.sections.wip = db.sections.wip; }
     if(confirm(`${d.items.length} items in this file.\n\nOK = replace the whole board\nCancel = append them`)) db=d;
     else { let id=nextId(); d.items.forEach(i=>db.items.push({...i,id:id++})); }
     render(); changed('Import done');
@@ -1971,7 +2234,7 @@ window.addEventListener('beforeunload', e=>{ if(state.dirty && !dir){ e.preventD
 
 /* On the web, board.json (the shared data) replaces the snapshot embedded in this page, and is re-read when you come back to the tab */
 gh.base = jclone(db);
-ghPull();
+(async()=>{ if(wipx.locked){ const k = await wipLoadKey(); if(k){ try{ await wipApply(k); }catch(_){ wipForgetKey(); } } } })().finally(ghPull);
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) ghPull(); else if(gh.on && state.dirty && !gh.busy){ clearTimeout(gh.t); ghSave(); } });
 setInterval(()=>{ if(!document.hidden) ghPull(); }, 90000);
 
